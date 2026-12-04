@@ -3,7 +3,7 @@
   "uid": "homeaway-cooling",
   "title": "SensorDash · Cooling Systems",
   "schemaVersion": 40,
-  "version": 9,
+  "version": 10,
   "editable": false,
   "timezone": "browser",
   "graphTooltip": 1,
@@ -393,7 +393,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "Temperature readings assigned to heat-source components (CPU and GPU), excluding the separate coolant and ambient probes. Compare block temperatures against the dedicated coolant chart below. Samples are not interpolated. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic.",
+      "description": "Temperature readings assigned to heat-source components (CPU and GPU), excluding the separate coolant and ambient probes. Compare block temperatures against the dedicated coolant chart below. Samples are not interpolated. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "fieldConfig": {
         "defaults": {
           "unit": "celsius",
@@ -434,7 +434,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace((max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[1i]) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Temperature\",role=\"heat-source\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(((max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[15s])) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Temperature\",role=\"heat-source\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{component_name}} · {{name}}",
           "range": true
         }
@@ -463,7 +463,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic. Heat-source power is grouped by host, cooling system, component identity and visible sensor name across hardware changes. Overlapping readings use the maximum, not the sum; raw hardware identities remain in SensorDash.",
+      "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic. Heat-source power is grouped by host, cooling system, component identity and visible sensor name across hardware changes. Overlapping readings use the maximum, not the sum; raw hardware identities remain in SensorDash. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "fieldConfig": {
         "defaults": {
           "unit": "watt",
@@ -504,7 +504,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "max by(host,system,component,component_name,name) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace((max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Power\"}[1i]) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Power\",role=~\"heat-source\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"))",
+          "expr": "max by(host,system,component,component_name,name) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(((max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Power\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Power\"}[15s])) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Power\",role=~\"heat-source\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"))",
           "legendFormat": "{{component_name}} · {{name}}",
           "range": true
         }
@@ -625,7 +625,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
+      "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "fieldConfig": {
         "defaults": {
           "unit": "celsius",
@@ -665,7 +665,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace((avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[1i]) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Temperature\",role=~\"coolant-probe\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(((avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[15s])) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Temperature\",role=~\"coolant-probe\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{component_name}} · {{name}}",
           "range": true
         }
@@ -694,7 +694,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Source LibreHardwareMonitor Flow values are L/h, not L/min. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
+      "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Source LibreHardwareMonitor Flow values are L/h, not L/min. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "fieldConfig": {
         "defaults": {
           "unit": "litreh",
@@ -734,7 +734,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace((avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Flow\"}[1i]) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Flow\",role=~\"flow-meter\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(((avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Flow\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Flow\"}[15s])) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Flow\",role=~\"flow-meter\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{component_name}} · {{name}}",
           "range": true
         }
@@ -763,7 +763,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
+      "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "fieldConfig": {
         "defaults": {
           "unit": "rotrpm",
@@ -803,7 +803,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace((avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Fan\"}[1i]) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Fan\",role=~\"fan-group\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(((avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Fan\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Fan\"}[15s])) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Fan\",role=~\"fan-group\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{component_name}} · {{name}}",
           "range": true
         }
@@ -832,7 +832,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
+      "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "fieldConfig": {
         "defaults": {
           "unit": "rotrpm",
@@ -872,7 +872,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace((avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Fan\"}[1i]) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Fan\",role=~\"pump\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(((avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Fan\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Fan\"}[15s])) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Fan\",role=~\"pump\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{component_name}} · {{name}}",
           "range": true
         }
@@ -901,7 +901,7 @@
         "w": 24,
         "h": 9
       },
-      "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
+      "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
@@ -942,7 +942,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace((avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Control\"}[1i]) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Control\",role=~\"fan-group\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(((avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Control\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Control\"}[15s])) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Control\",role=~\"fan-group\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{component_name}} · {{name}}",
           "range": true
         }
@@ -1117,7 +1117,7 @@
             "w": 12,
             "h": 9
           },
-          "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
+          "description": "Measurements are recorded on Windows; cooling assignments remain controlled by SensorDash. Gaps are not filled. Series names come from the SensorDash sensor catalog; stable sensor IDs and the raw measurement values are unchanged. Alias/label changes do not rewrite archived samples. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
           "fieldConfig": {
             "defaults": {
               "unit": "celsius",
@@ -1157,7 +1157,7 @@
                 "type": "prometheus",
                 "uid": "homeaway-vm"
               },
-              "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace((avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[1i]) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Temperature\",role=~\"room-ambient\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
+              "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(((avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[15s])) * on(host,sensor) group_right() (sensordash_cooling_binding_value{host=~\"$host\",system=~\"$system\",kind=\"Temperature\",role=~\"room-ambient\"} == 1)) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1)), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
               "legendFormat": "{{component_name}} · {{name}}",
               "range": true
             }
@@ -1205,7 +1205,7 @@
             "w": 12,
             "h": 8
           },
-          "description": "Conductivity measures dissolved-ion effects and additive chemistry; it does not directly test corrosion or pH. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
+          "description": "Conductivity measures dissolved-ion effects and additive chemistry; it does not directly test corrosion or pH. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
           "fieldConfig": {
             "defaults": {
               "unit": "suffix: µS/cm",
@@ -1245,7 +1245,7 @@
                 "type": "prometheus",
                 "uid": "homeaway-vm"
               },
-              "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Conductivity\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Conductivity\",name=~\"Conductivity\"} == 1)",
+              "expr": "(avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Conductivity\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Conductivity\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Conductivity\",name=~\"Conductivity\"} == 1)",
               "legendFormat": "{{name}}",
               "range": true
             }
@@ -1274,7 +1274,7 @@
             "w": 12,
             "h": 8
           },
-          "description": "Manufacturer-calculated percentage based on conductivity thresholds; not an independent chemical water-quality test. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
+          "description": "Manufacturer-calculated percentage based on conductivity thresholds; not an independent chemical water-quality test. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
           "fieldConfig": {
             "defaults": {
               "unit": "percent",
@@ -1314,7 +1314,7 @@
                 "type": "prometheus",
                 "uid": "homeaway-vm"
               },
-              "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Level\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Level\",name=~\"Water_Quality\"} == 1)",
+              "expr": "(avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Level\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Level\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Level\",name=~\"Water_Quality\"} == 1)",
               "legendFormat": "{{name}}",
               "range": true
             }
@@ -1343,7 +1343,7 @@
             "w": 12,
             "h": 8
           },
-          "description": "USB/device supply voltage monitoring, recorded only when present. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
+          "description": "USB/device supply voltage monitoring, recorded only when present. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
           "fieldConfig": {
             "defaults": {
               "unit": "volt",
@@ -1383,7 +1383,7 @@
                 "type": "prometheus",
                 "uid": "homeaway-vm"
               },
-              "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Voltage\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Voltage\",name=~\"VCC|VCC_USB\"} == 1)",
+              "expr": "(avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Voltage\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Voltage\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Voltage\",name=~\"VCC|VCC_USB\"} == 1)",
               "legendFormat": "{{name}}",
               "range": true
             }
@@ -1412,7 +1412,7 @@
             "w": 12,
             "h": 8
           },
-          "description": "Native device alarm flags. 1 indicates an active NEXT alarm, 0 means inactive; gaps indicate no valid observation. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
+          "description": "Native device alarm flags. 1 indicates an active NEXT alarm, 0 means inactive; gaps indicate no valid observation. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
           "fieldConfig": {
             "defaults": {
               "unit": "none",
@@ -1452,7 +1452,7 @@
                 "type": "prometheus",
                 "uid": "homeaway-vm"
               },
-              "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Factor\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Factor\",name=~\"(Flow|Water_Temperature|External_Temperature|Water_Quality)_Alarm\"} == 1)",
+              "expr": "(avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Factor\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Factor\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Factor\",name=~\"(Flow|Water_Temperature|External_Temperature|Water_Quality)_Alarm\"} == 1)",
               "legendFormat": "{{name}}",
               "range": true
             }
@@ -1481,7 +1481,7 @@
             "w": 12,
             "h": 8
           },
-          "description": "Estimated heat dissipation calculated by the NEXT when its required coolant temperature probes are available. No data is expected with an ambient-air probe or without the second coolant measurement. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic.",
+          "description": "Estimated heat dissipation calculated by the NEXT when its required coolant temperature probes are available. No data is expected with an ambient-air probe or without the second coolant measurement. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
           "fieldConfig": {
             "defaults": {
               "unit": "watt",
@@ -1522,7 +1522,7 @@
                 "type": "prometheus",
                 "uid": "homeaway-vm"
               },
-              "expr": "max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Power\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Power\",name=\"Dissipated_Power\"} == 1)",
+              "expr": "(max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Power\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Power\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Power\",name=\"Dissipated_Power\"} == 1)",
               "legendFormat": "{{name}}",
               "range": true
             }

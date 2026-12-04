@@ -212,3 +212,11 @@ Dashboard JSON is covered by `scripts/tests/test_dashboards.py`; static
 Grafana provisioning and VictoriaMetrics integration checks run in GitHub CI.
 Real Windows NEXT discovery and Pi ingest remain separate acceptance checks.
 No new cooling control or hardware requirements are implied by these dashboards.
+
+## Historical query continuity contract
+
+SensorDash normally records important sensors every 10 seconds, but actual successful archive intervals on the live host were 10.292s median / 10.896s max. PR #112 introduced explicit `[1i]` raw rollups, which made empty ten-second buckets visible approximately every six minutes. The live flow diagnostic showed 20 empty buckets out of 721 at 10s, zero at 15s, and identical counts before and after metadata joins.
+
+Use `max_over_time(raw[1i])` for peaks and `avg_over_time(raw[1i])` for response trends, with `default last_over_time(raw[15s])` only when the primary bucket is empty. Storage-only histories use a 90s allowance for the default 60s archival cadence; GPU VRAM uses 45s for the default 30s cadence. Mixed temperature views allow the 90s fallback only for sensors identified as Storage. This carries the last *actual* sample forward for at most the indicated allowance at fine steps; longer outages stay empty and `spanNulls` stays false. Custom longer archival intervals may need different policy; no changes to collection or historical samples. Exact selected-range peak queries keep their independent raw range window and are not gap-filled.
+
+`scripts/dashboard_history_policy.py --check` is enforced by the dashboard unit tests; the VictoriaMetrics integration fixture uses jittered archival timestamps, sparse metadata and a true outage, and verifies both continuity and peak preservation.

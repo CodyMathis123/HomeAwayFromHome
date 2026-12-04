@@ -11,7 +11,7 @@
   ],
   "description": "SensorDash read-only overview: distinct latest hottest CPU/GPU readings with aggregate history, plus peak values with an individually selected winning physical sensor, alias-first labels, and sparkline; cooling/energy/sensor inventory. CPU total/max-core and GPU core/memory activity trends now align with temperatures and power for workload context; only physical, exported Load sensors are used.",
   "schemaVersion": 40,
-  "version": 14,
+  "version": 15,
   "editable": false,
   "timezone": "browser",
   "graphTooltip": 1,
@@ -625,7 +625,7 @@
         "type": "prometheus",
         "uid": "homeaway-vm"
       },
-      "description": "Real temperature readings only. Sleep/resume gaps remain gaps; no hidden interpolation. Also includes high flow NEXT coolant temperature and optional external thermistor, discovered by physical sensor metadata; absent probe values yield no series. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic.",
+      "description": "Real temperature readings only. Sleep/resume gaps remain gaps; no hidden interpolation. Also includes high flow NEXT coolant temperature and optional external thermistor, discovered by physical sensor metadata; absent probe values yield no series. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "gridPos": {
         "x": 0,
         "y": 16,
@@ -639,7 +639,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\",sensor=~\".*(cpu|gpu|nvme|storage|hdd|ssd).*/temperature/.*\"}[1i]) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"device\", \"$1 $2\", \"device\", \"^(.*)_(.*)$\"), \"device\", \"$1 $2\", \"device\", \"^(.*)_(.*)$\"), \"device\", \"$1 $2\", \"device\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace((max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\",sensor=~\".*(cpu|gpu|nvme|storage|hdd|ssd).*/temperature/.*\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\",sensor=~\".*(cpu|gpu|nvme|storage|hdd|ssd).*/temperature/.*\"}[15s]) default (last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\",sensor=~\".*(cpu|gpu|nvme|storage|hdd|ssd).*/temperature/.*\"}[90s]) and on(host,sensor) (sensordash_sensor_info_value{device_type=\"Storage\"} == 1))) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"device\", \"$1 $2\", \"device\", \"^(.*)_(.*)$\"), \"device\", \"$1 $2\", \"device\", \"^(.*)_(.*)$\"), \"device\", \"$1 $2\", \"device\", \"^(.*)_(.*)$\")",
           "range": true,
           "legendFormat": "{{device}} · {{name}}"
         },
@@ -651,7 +651,7 @@
           },
           "range": true,
           "legendFormat": "{{device}} · {{name}}",
-          "expr": "max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Temperature\",name=\"Water_Temperature\"} == 1)"
+          "expr": "(max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Temperature\",name=\"Water_Temperature\"} == 1)"
         },
         {
           "refId": "C",
@@ -661,7 +661,7 @@
           },
           "range": true,
           "legendFormat": "{{device}} · {{name}}",
-          "expr": "max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Temperature\",name=\"External_Temperature\"} == 1)"
+          "expr": "(max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Temperature\",name=\"External_Temperature\"} == 1)"
         }
       ],
       "fieldConfig": {
@@ -714,7 +714,7 @@
         "type": "prometheus",
         "uid": "homeaway-vm"
       },
-      "description": "Independent CPU/GPU reported watt channels. Don't sum overlapping rails. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic.",
+      "description": "Independent CPU/GPU reported watt channels. Don't sum overlapping rails. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "gridPos": {
         "x": 14,
         "y": 16,
@@ -728,7 +728,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Power\",sensor=~\".*(cpu|gpu).*/power/.*\"}[1i]) * on(host,sensor) group_left(name,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace((max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Power\",sensor=~\".*(cpu|gpu).*/power/.*\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Power\",sensor=~\".*(cpu|gpu).*/power/.*\"}[15s])) * on(host,sensor) group_left(name,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
           "range": true,
           "legendFormat": "{{name}}"
         }
@@ -783,7 +783,7 @@
         "type": "prometheus",
         "uid": "homeaway-vm"
       },
-      "description": "CPU Total and CPU Core Max from LibreHardwareMonitor, percentage utilization. Core Max is not the sum of individual threads. Missing or sleeping-PC periods remain gaps. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
+      "description": "CPU Total and CPU Core Max from LibreHardwareMonitor, percentage utilization. Core Max is not the sum of individual threads. Missing or sleeping-PC periods remain gaps. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "gridPos": {
         "x": 0,
         "y": 26,
@@ -797,7 +797,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device_type=\"Cpu\",kind=\"Load\",name=\"CPU_Total\"} == 1)",
+          "expr": "(avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device_type=\"Cpu\",kind=\"Load\",name=\"CPU_Total\"} == 1)",
           "range": true,
           "legendFormat": "{{host}} · CPU total"
         },
@@ -807,7 +807,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device_type=\"Cpu\",kind=\"Load\",name=\"CPU_Core_Max\"} == 1)",
+          "expr": "(avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device_type=\"Cpu\",kind=\"Load\",name=\"CPU_Core_Max\"} == 1)",
           "range": true,
           "legendFormat": "{{host}} · Hottest core"
         }
@@ -862,7 +862,7 @@
         "type": "prometheus",
         "uid": "homeaway-vm"
       },
-      "description": "GPU Core and GPU Memory activity from LibreHardwareMonitor. Activity percentage is not VRAM occupancy and a missing AMD memory-activity sensor stays blank. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
+      "description": "GPU Core and GPU Memory activity from LibreHardwareMonitor. Activity percentage is not VRAM occupancy and a missing AMD memory-activity sensor stays blank. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "gridPos": {
         "x": 12,
         "y": 26,
@@ -876,7 +876,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device_type=~\"Gpu(Amd|Nvidia|Intel)?\",kind=\"Load\",name=\"GPU_Core\"} == 1)",
+          "expr": "(avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device_type=~\"Gpu(Amd|Nvidia|Intel)?\",kind=\"Load\",name=\"GPU_Core\"} == 1)",
           "range": true,
           "legendFormat": "{{host}} · GPU core"
         },
@@ -886,7 +886,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device_type=~\"Gpu(Amd|Nvidia|Intel)?\",kind=\"Load\",name=\"GPU_Memory\"} == 1)",
+          "expr": "(avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device_type=~\"Gpu(Amd|Nvidia|Intel)?\",kind=\"Load\",name=\"GPU_Memory\"} == 1)",
           "range": true,
           "legendFormat": "{{host}} · GPU memory activity"
         }
@@ -962,7 +962,7 @@
         "type": "prometheus",
         "uid": "homeaway-vm"
       },
-      "description": "Each component/revision is charted independently. Do not sum overlapping configuration revisions or integrate across sleep gaps. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic.",
+      "description": "Each component/revision is charted independently. Do not sum overlapping configuration revisions or integrate across sleep gaps. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "gridPos": {
         "x": 0,
         "y": 38,
@@ -976,7 +976,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((max_over_time(sensordash_accessory_power_value{host=~\"$host\"}[1i]) * on(host,system,component) group_left(component_name,role) (sensordash_component_info_value{host=~\"$host\"} == 1)), \"revision_short\", \"$1\", \"revision\", \"^([0-9a-f]{6})[0-9a-f]{10}$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(((max_over_time(sensordash_accessory_power_value{host=~\"$host\"}[1i]) default last_over_time(sensordash_accessory_power_value{host=~\"$host\"}[15s])) * on(host,system,component) group_left(component_name,role) (sensordash_component_info_value{host=~\"$host\"} == 1)), \"revision_short\", \"$1\", \"revision\", \"^([0-9a-f]{6})[0-9a-f]{10}$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\")",
           "range": true,
           "legendFormat": "{{component_name}} · {{source}} · rev {{revision_short}}"
         }
