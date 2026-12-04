@@ -10,7 +10,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 40,
-  "version": 12,
+  "version": 13,
   "time": {
     "from": "now-1h",
     "to": "now"
@@ -424,7 +424,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(sensordash_reading_value{host=~\"$host\",sensor=~\"$sensor\",kind=\"Temperature\"} * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(max_over_time(sensordash_reading_value{host=~\"$host\",sensor=~\"$sensor\",kind=\"Temperature\"}[1i]) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{name}}",
           "range": true
         }
@@ -438,7 +438,7 @@
           }
         }
       ],
-      "description": " Visible name labels are normalized at query time; the stored series and join identity labels are unchanged."
+      "description": " Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic."
     },
     {
       "id": 2,
@@ -478,8 +478,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -494,7 +493,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(sensordash_reading_value{host=~\"$host\",sensor=~\"$sensor\",kind=\"Fan\"} * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(avg_over_time(sensordash_reading_value{host=~\"$host\",sensor=~\"$sensor\",kind=\"Fan\"}[1i]) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{name}}",
           "range": true
         }
@@ -508,7 +507,7 @@
           }
         }
       ],
-      "description": " Visible name labels are normalized at query time; the stored series and join identity labels are unchanged."
+      "description": " Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled."
     },
     {
       "id": 3,
@@ -564,7 +563,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(sensordash_reading_value{host=~\"$host\",sensor=~\"$sensor\",kind=\"Power\"} * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(max_over_time(sensordash_reading_value{host=~\"$host\",sensor=~\"$sensor\",kind=\"Power\"}[1i]) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{name}}",
           "range": true
         }
@@ -578,7 +577,7 @@
           }
         }
       ],
-      "description": " Visible name labels are normalized at query time; the stored series and join identity labels are unchanged."
+      "description": " Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic."
     },
     {
       "id": 4,
@@ -619,8 +618,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -635,7 +633,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(sensordash_reading_value{host=~\"$host\",sensor=~\"$sensor\",kind=\"Control\"} * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(avg_over_time(sensordash_reading_value{host=~\"$host\",sensor=~\"$sensor\",kind=\"Control\"}[1i]) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\"$host\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{name}}",
           "range": true
         }
@@ -649,7 +647,7 @@
           }
         }
       ],
-      "description": " Visible name labels are normalized at query time; the stored series and join identity labels are unchanged."
+      "description": " Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled."
     },
     {
       "id": 120,
@@ -690,8 +688,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -706,7 +703,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "sensordash_reading_value{host=~\"$host\",sensor=~\"$sensor\",kind=\"Load\"} * on(host,sensor) group_left(device,name) (sensordash_sensor_info_value{host=~\"$host\",kind=\"Load\",name=~\"CPU_Total|CPU_Core_Max|GPU_Core|GPU_Memory\",device_type=~\"Cpu|Gpu(Amd|Nvidia|Intel)?\"} == 1)",
+          "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",sensor=~\"$sensor\",kind=\"Load\"}[1i]) * on(host,sensor) group_left(device,name) (sensordash_sensor_info_value{host=~\"$host\",kind=\"Load\",name=~\"CPU_Total|CPU_Core_Max|GPU_Core|GPU_Memory\",device_type=~\"Cpu|Gpu(Amd|Nvidia|Intel)?\"} == 1)",
           "range": true,
           "legendFormat": "{{device}} · {{name}}"
         }
@@ -720,7 +717,7 @@
           }
         }
       ],
-      "description": "Raw CPU Total/Core Max and GPU Core/Memory activity counters. Memory activity is not the number of bytes used. Individual CPU threads and D3D engine loads remain excluded from Balanced history."
+      "description": "Raw CPU Total/Core Max and GPU Core/Memory activity counters. Memory activity is not the number of bytes used. Individual CPU threads and D3D engine loads remain excluded from Balanced history. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled."
     },
     {
       "id": 121,
@@ -760,8 +757,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -776,7 +772,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "sensordash_reading_value{host=~\"$host\",sensor=~\"$sensor\",kind=\"Data\"} * on(host,sensor) group_left(device,name) (sensordash_sensor_info_value{host=~\"$host\",kind=\"Data\",device_type=~\"Gpu(Amd|Nvidia|Intel)?\",name=~\"GPU_Memory_Used|D3D_Dedicated_Memory_Used\"} == 1)",
+          "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",sensor=~\"$sensor\",kind=\"Data\"}[1i]) * on(host,sensor) group_left(device,name) (sensordash_sensor_info_value{host=~\"$host\",kind=\"Data\",device_type=~\"Gpu(Amd|Nvidia|Intel)?\",name=~\"GPU_Memory_Used|D3D_Dedicated_Memory_Used\"} == 1)",
           "range": true,
           "legendFormat": "{{device}} · {{name}}"
         }
@@ -790,7 +786,7 @@
           }
         }
       ],
-      "description": "Physical dedicated VRAM occupancy (not activity) as reported by LibreHardwareMonitor's GPU Data sensors. Raw AMD readings are bytes; alternate D3D dedicated-memory source may also be present. No aggregation across duplicates."
+      "description": "Physical dedicated VRAM occupancy (not activity) as reported by LibreHardwareMonitor's GPU Data sensors. Raw AMD readings are bytes; alternate D3D dedicated-memory source may also be present. No aggregation across duplicates. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled."
     },
     {
       "id": 102,

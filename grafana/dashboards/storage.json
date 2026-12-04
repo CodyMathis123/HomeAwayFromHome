@@ -10,7 +10,7 @@
   ],
   "description": "Read-only Windows SSD/NVMe observations from SensorDash, Pi root SSD SMART and transport metrics from an optional host collector, plus VictoriaMetrics retention history.",
   "schemaVersion": 40,
-  "version": 11,
+  "version": 12,
   "editable": false,
   "timezone": "browser",
   "graphTooltip": 1,
@@ -365,7 +365,7 @@
         "type": "prometheus",
         "uid": "homeaway-vm"
       },
-      "description": "All available real storage temperatures. Do not infer an absent NVMe composite sensor.",
+      "description": "All available real storage temperatures. Do not infer an absent NVMe composite sensor. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic.",
       "gridPos": {
         "x": 0,
         "y": 11,
@@ -379,7 +379,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"} * on(host,sensor) group_left(name,device,device_type) (label_replace(sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1))",
+          "expr": "max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[1i]) * on(host,sensor) group_left(name,device,device_type) (label_replace(sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1))",
           "range": true,
           "legendFormat": "{{device}} · {{name}}"
         }
@@ -433,7 +433,7 @@
         "type": "prometheus",
         "uid": "homeaway-vm"
       },
-      "description": "Load/active-time channels depend on what LibreHardwareMonitor reports for each drive.",
+      "description": "Load/active-time channels depend on what LibreHardwareMonitor reports for each drive. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
       "gridPos": {
         "x": 12,
         "y": 11,
@@ -447,7 +447,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "sensordash_reading_value{host=~\"$host\",kind=\"Load\"} * on(host,sensor) group_left(name,device,device_type) (label_replace(sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",alias=\"unassigned\"} == 1))",
+          "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Load\"}[1i]) * on(host,sensor) group_left(name,device,device_type) (label_replace(sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",alias=\"unassigned\"} == 1))",
           "range": true,
           "legendFormat": "{{device}} · {{name}}"
         }
@@ -474,8 +474,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -501,7 +500,7 @@
         "type": "prometheus",
         "uid": "homeaway-vm"
       },
-      "description": "Read/write bytes per second if the drive exposes matching throughput sensors.",
+      "description": "Read/write bytes per second if the drive exposes matching throughput sensors. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
       "gridPos": {
         "x": 0,
         "y": 21,
@@ -515,7 +514,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "sensordash_reading_value{host=~\"$host\",kind=\"Throughput\"} * on(host,sensor) group_left(name,device,device_type) (label_replace(sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",alias=\"unassigned\"} == 1))",
+          "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Throughput\"}[1i]) * on(host,sensor) group_left(name,device,device_type) (label_replace(sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",alias=\"unassigned\"} == 1))",
           "range": true,
           "legendFormat": "{{device}} · {{name}}"
         }
@@ -542,8 +541,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "lastNotNull"
           ]
         },
         "tooltip": {
@@ -569,7 +567,7 @@
         "type": "prometheus",
         "uid": "homeaway-vm"
       },
-      "description": "Raw storage Data readings. LibreHardwareMonitor may report GiB or another scale; this panel intentionally does not mislabel them as bytes.",
+      "description": "Raw storage Data readings. LibreHardwareMonitor may report GiB or another scale; this panel intentionally does not mislabel them as bytes. Each graph point is the average of stored observations in the actual query step; the legend Last is the last displayed interval average. Missing samples are not zero-filled.",
       "gridPos": {
         "x": 12,
         "y": 21,
@@ -583,7 +581,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "sensordash_reading_value{host=~\"$host\",kind=\"Data\"} * on(host,sensor) group_left(name,device,device_type) (label_replace(sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",alias=\"unassigned\"} == 1))",
+          "expr": "avg_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Data\"}[1i]) * on(host,sensor) group_left(name,device,device_type) (label_replace(sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\"$host\",device_type=\"Storage\",alias=\"unassigned\"} == 1))",
           "range": true,
           "legendFormat": "{{device}} · {{name}}"
         }
@@ -610,8 +608,7 @@
           "displayMode": "table",
           "placement": "bottom",
           "calcs": [
-            "lastNotNull",
-            "max"
+            "lastNotNull"
           ]
         },
         "tooltip": {
