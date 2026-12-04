@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 
 BASE = "http://127.0.0.1:13000"
-EXPECTED = {"homeaway-overview", "homeaway-sensordash", "homeaway-cooling", "homeaway-electrical", "homeaway-dns-vpn", "homeaway-storage", "homeaway-events", "homeaway-system", "homeaway-portal"}
+EXPECTED = {"homeaway-overview", "homeaway-sensordash", "homeaway-cooling", "homeaway-electrical", "homeaway-dns-vpn", "homeaway-storage", "homeaway-events", "homeaway-system", "homeaway-portal", "homeaway-sensordash-summary", "homeaway-cooling-dynamics"}
 AUTH = "Basic " + base64.b64encode(b"admin:ci-only-grafana-password").decode("ascii")
 
 
@@ -70,7 +70,7 @@ def main() -> None:
                 if uid == "homeaway-overview":
                     assert panel["options"]["graphMode"] == "area", panel
 
-    print("PASS: Grafana boot, authentication and all nine provisioned dashboards")
+    print("PASS: Grafana boot, authentication and all eleven provisioned dashboards")
 
 
 if __name__ == "__main__":

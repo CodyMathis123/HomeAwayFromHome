@@ -328,6 +328,17 @@ def main() -> None:
     exact = {item["metric"]["component"]: float(item["value"][1]) for item in query(exact_query)}
     assert exact == {"gpu_test": 415.0, "cpu_test": 121.0}, exact
 
+    # Validate the new dashboard against the same actual stored power history.
+    dynamics = json.loads((root / "grafana/dashboards/cooling-dynamics.json").read_text())["panels"]
+    dynamic_power = next(p for p in dynamics if p["id"] == 10)["targets"][0]["expr"]
+    assert dynamic_power == next(p for p in cooling if p["id"] == 3)["targets"][0]["expr"]
+    # No NEXT probe exists for the power-only fixture. The intake and delta
+    # snapshot must be absent, including when another system is selected.
+    for pid in (1, 2, 3, 4):
+        expr = next(p for p in dynamics if p["id"] == pid)["targets"][0]["expr"]
+        expr = expr.replace('host=~"$host"', 'host="CI-PEAK"').replace('system=~"$system"', 'system="loop"')
+        assert query(expr) == [], (pid, expr)
+
     # NVMe "Warning Temperature" and "Critical Temperature" are fixed
     # drive limits, not live physical observations. Keep the raw series for
     # sensor reference, but ensure every selected *operational* chart drops
