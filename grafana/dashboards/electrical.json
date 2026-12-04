@@ -10,7 +10,7 @@
     "analysis"
   ],
   "schemaVersion": 40,
-  "version": 6,
+  "version": 7,
   "editable": false,
   "timezone": "browser",
   "graphTooltip": 1,
@@ -160,7 +160,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "Archived watts from SensorDash's C# electrical model. The source label distinguishes real measurements, user calibration, curves and nameplate-rated estimates; config revision preserves the historical model. Legend shows the first six revision characters for readability; the complete immutable configuration revision remains attached to the metric. A new line after calibration changes does not imply a second physical fan group. Historical values are not recomputed. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged.",
+      "description": "Archived watts from SensorDash's C# electrical model. The source label distinguishes real measurements, user calibration, curves and nameplate-rated estimates; config revision preserves the historical model. Legend shows the first six revision characters for readability; the complete immutable configuration revision remains attached to the metric. A new line after calibration changes does not imply a second physical fan group. Historical values are not recomputed. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic.",
       "fieldConfig": {
         "defaults": {
           "unit": "watt",
@@ -201,7 +201,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((sensordash_accessory_power_value{host=~\"$host\",system=~\"$system\",source=~\"$source\"} * on(host,system,component) group_left(component_name,system_name,role) (sensordash_component_info_value{host=~\"$host\",system=~\"$system\"} == 1)), \"revision_short\", \"$1\", \"revision\", \"^([0-9a-f]{6})[0-9a-f]{10}$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((max_over_time(sensordash_accessory_power_value{host=~\"$host\",system=~\"$system\",source=~\"$source\"}[1i]) * on(host,system,component) group_left(component_name,system_name,role) (sensordash_component_info_value{host=~\"$host\",system=~\"$system\"} == 1)), \"revision_short\", \"$1\", \"revision\", \"^([0-9a-f]{6})[0-9a-f]{10}$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{component_name}} · {{source}} · rev {{revision_short}}",
           "range": true
         }
@@ -230,7 +230,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "Archived watts from SensorDash's C# electrical model. The source label distinguishes real measurements, user calibration, curves and nameplate-rated estimates; config revision preserves the historical model. Legend shows the first six revision characters for readability; the complete immutable configuration revision remains attached to the metric. A new line after calibration changes does not imply a second physical fan group. Historical values are not recomputed. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged.",
+      "description": "Archived watts from SensorDash's C# electrical model. The source label distinguishes real measurements, user calibration, curves and nameplate-rated estimates; config revision preserves the historical model. Legend shows the first six revision characters for readability; the complete immutable configuration revision remains attached to the metric. A new line after calibration changes does not imply a second physical fan group. Historical values are not recomputed. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic.",
       "fieldConfig": {
         "defaults": {
           "unit": "watt",
@@ -271,7 +271,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((sensordash_accessory_power_value{host=~\"$host\",system=~\"$system\",source=~\"$source\"} * on(host,system,component) group_left(component_name,system_name,role) (sensordash_component_info_value{host=~\"$host\",system=~\"$system\",role=\"fan-group\"} == 1)), \"revision_short\", \"$1\", \"revision\", \"^([0-9a-f]{6})[0-9a-f]{10}$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((max_over_time(sensordash_accessory_power_value{host=~\"$host\",system=~\"$system\",source=~\"$source\"}[1i]) * on(host,system,component) group_left(component_name,system_name,role) (sensordash_component_info_value{host=~\"$host\",system=~\"$system\",role=\"fan-group\"} == 1)), \"revision_short\", \"$1\", \"revision\", \"^([0-9a-f]{6})[0-9a-f]{10}$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{component_name}} · {{source}} · rev {{revision_short}}",
           "range": true
         }
@@ -300,7 +300,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "Archived watts from SensorDash's C# electrical model. The source label distinguishes real measurements, user calibration, curves and nameplate-rated estimates; config revision preserves the historical model. Legend shows the first six revision characters for readability; the complete immutable configuration revision remains attached to the metric. A new line after calibration changes does not imply a second physical fan group. Historical values are not recomputed. No data is expected unless SensorDash is assigned a real power measurement. Rated/curve-based estimates intentionally do not appear here. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged.",
+      "description": "Archived watts from SensorDash's C# electrical model. The source label distinguishes real measurements, user calibration, curves and nameplate-rated estimates; config revision preserves the historical model. Legend shows the first six revision characters for readability; the complete immutable configuration revision remains attached to the metric. A new line after calibration changes does not imply a second physical fan group. Historical values are not recomputed. No data is expected unless SensorDash is assigned a real power measurement. Rated/curve-based estimates intentionally do not appear here. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic.",
       "fieldConfig": {
         "defaults": {
           "unit": "watt",
@@ -341,7 +341,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((sensordash_accessory_power_value{host=~\"$host\",system=~\"$system\",source=\"measured\"} * on(host,system,component) group_left(component_name,system_name,role) (sensordash_component_info_value{host=~\"$host\",system=~\"$system\"} == 1)), \"revision_short\", \"$1\", \"revision\", \"^([0-9a-f]{6})[0-9a-f]{10}$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((max_over_time(sensordash_accessory_power_value{host=~\"$host\",system=~\"$system\",source=\"measured\"}[1i]) * on(host,system,component) group_left(component_name,system_name,role) (sensordash_component_info_value{host=~\"$host\",system=~\"$system\"} == 1)), \"revision_short\", \"$1\", \"revision\", \"^([0-9a-f]{6})[0-9a-f]{10}$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{component_name}} · {{source}} · rev {{revision_short}}",
           "range": true
         }
@@ -370,7 +370,7 @@
         "w": 12,
         "h": 9
       },
-      "description": "Archived watts from SensorDash's C# electrical model. The source label distinguishes real measurements, user calibration, curves and nameplate-rated estimates; config revision preserves the historical model. Legend shows the first six revision characters for readability; the complete immutable configuration revision remains attached to the metric. A new line after calibration changes does not imply a second physical fan group. Historical values are not recomputed. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged.",
+      "description": "Archived watts from SensorDash's C# electrical model. The source label distinguishes real measurements, user calibration, curves and nameplate-rated estimates; config revision preserves the historical model. Legend shows the first six revision characters for readability; the complete immutable configuration revision remains attached to the metric. A new line after calibration changes does not imply a second physical fan group. Historical values are not recomputed. Visible name labels are normalized at query time; the stored series and join identity labels are unchanged. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic.",
       "fieldConfig": {
         "defaults": {
           "unit": "watt",
@@ -411,7 +411,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((sensordash_accessory_power_value{host=~\"$host\",system=~\"$system\",source=~\"$source\"} * on(host,system,component) group_left(component_name,system_name,role) (sensordash_component_info_value{host=~\"$host\",system=~\"$system\",role=\"pump\"} == 1)), \"revision_short\", \"$1\", \"revision\", \"^([0-9a-f]{6})[0-9a-f]{10}$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace((max_over_time(sensordash_accessory_power_value{host=~\"$host\",system=~\"$system\",source=~\"$source\"}[1i]) * on(host,system,component) group_left(component_name,system_name,role) (sensordash_component_info_value{host=~\"$host\",system=~\"$system\",role=\"pump\"} == 1)), \"revision_short\", \"$1\", \"revision\", \"^([0-9a-f]{6})[0-9a-f]{10}$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\"), \"component_name\", \"$1 $2\", \"component_name\", \"^(.*)_(.*)$\")",
           "legendFormat": "{{component_name}} · {{source}} · rev {{revision_short}}",
           "range": true
         }
