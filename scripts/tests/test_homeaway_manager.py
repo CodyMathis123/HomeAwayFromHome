@@ -124,6 +124,11 @@ class OperatorCommandTests(unittest.TestCase):
         self.assertIn('up -d --no-deps --build "${services[@]}"', script)
         self.assertIn('check_gateway', script)
         self.assertIn('config -q', script)
+        self.assertIn('check_dashboard_mount', script)
+        dashboard_path = script.split('if [[ "$selection" == grafana ]]; then', 1)[1].split('compose=(sudo docker compose', 1)[0]
+        self.assertNotIn('up -d', dashboard_path)
+        self.assertNotIn('prepare-gateway-permissions', dashboard_path)
+        self.assertIn('git merge --ff-only origin/Production', dashboard_path)
 
 
 if __name__ == "__main__":

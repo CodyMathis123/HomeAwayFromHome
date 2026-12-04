@@ -126,7 +126,9 @@ def update(args: argparse.Namespace) -> int:
             "--services", service)
     if args.apply:
         confirm(f"UPDATE {args.target.upper()}",
-                "This will fetch and fast-forward Production, then recreate ONLY the selected running service(s).")
+                "This will fetch and fast-forward Production; Grafana reloads mounted dashboard files without a restart."
+                if args.target == "dashboards" else
+                "This will fetch and fast-forward Production, then reconcile ONLY the selected running UI service(s).")
     execute(*argv)
     return 0
 

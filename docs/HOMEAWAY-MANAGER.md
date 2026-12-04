@@ -13,19 +13,20 @@ On a **reviewed** `Production` checkout:
 ```bash
 cd ~/HomeAwayFromHome
 bash scripts/install-homeaway-command.sh --plan
-sudo bash scripts/install-homeaway-command.sh --apply
+bash scripts/install-homeaway-command.sh --apply
 homeaway status
 ```
 
-The installer creates or updates **only** `/usr/local/bin/homeaway`. It is a
-small root-owned launcher pointing to the checked-out
+The installer creates or updates **only** `~/.local/bin/homeaway`. It is a
+small per-user launcher pointing to the checked-out
 `scripts/homeaway.py`. It does **not** change Docker containers, secrets,
 systemd services, DNS, WireGuard, Caddy, or the router.
 
 The launcher is tied to the checkout location. If the checkout moves, rerun
 the installer from the new location. It follows the checked-out Python script
 after reviewed Git updates, so there is no second application installation
-to keep synchronized.
+to keep synchronized. If the directory is not already on PATH, run
+`export PATH="$HOME/.local/bin:$PATH"` or invoke the full path.
 
 This is an installable command and deployment facade, **not yet a .deb
 package**. That can be added later if there is demand for machine-wide
@@ -58,11 +59,7 @@ project, a known current gateway Caddyfile mount, valid optional SMTP
 overlays, and already-running selected services. The apply step fetches
 and fast-forwards the branch; it does not force-reset local edits.
 
-For `--target dashboards`, the same guarded script selects **only**
-`grafana` with `docker compose up -d --no-deps --build grafana`. The
-repository's provisioned dashboard JSON files are bind-mounted into the
-container. This approach can refresh dashboards without touching
-VictoriaMetrics, telemetry ingestion, DNS, WireGuard or identity containers.
+For `--target dashboards`, the script verifies the running Grafana container's project/service labels and read-only dashboard bind mount, then only fast-forwards the checkout. Grafana polls the mounted directory every 30 seconds. No Compose reconciliation, restart, gateway permission change, or other container mutation is needed. The update still fetches the whole Production checkout, not just dashboard files; other file-backed services may observe their own mounted configuration changes.
 Check the actual dashboard and Grafana logs afterward: a running container
 is not proof that every panel query is healthy.
 
@@ -120,8 +117,7 @@ bash -n scripts/install-homeaway-command.sh scripts/deploy-ui.sh
 docker compose config -q
 ```
 
-Do not apply the manager from this feature branch on the live Pi; the
-deployer intentionally requires `Production`. No container or real VPN
+Use only a reviewed Production checkout on the live Pi; the deployer intentionally requires `Production`. No container or real VPN
 deployment is performed by CI. Prior to production use, verify installed
 command path, launcher permissions, targeted Grafana update, operational
 status, existing user/PC flows, DNS resolution, VPN handshake, encrypted
@@ -129,8 +125,8 @@ backup generation, and restoration strategy.
 
 ### Uninstall the launcher only
 
-After verifying that `/usr/local/bin/homeaway` contains the
-`# homeaway-managed-command` marker, remove that launcher manually as root.
+After verifying that `~/.local/bin/homeaway` contains the
+`# homeaway-managed-command` marker, remove that launcher as your login user.
 This does not remove containers, accounts, volumes, host systemd services,
 secrets or telemetry history. There is deliberately no destructive
 `homeaway uninstall` command.
