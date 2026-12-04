@@ -281,6 +281,64 @@ def main() -> None:
         'sensordash_reading_value{host="CI",kind="Power"}'
     )} == {"/amdcpu/0/power/0", "/amdcpu/0/power/1"}
 
+    # Regression: an off-grid GPU peak must survive a coarse range query,
+    # and CPU sensors from two hardware generations must share one component.
+    history_end = int(time.time()) - 20
+    history_start = history_end - 120
+    power_history = [
+        ("gpu_test", "GPU_Watts", "GPU_Heat_Source", "gpu_test", "GPU", [(10, 80), (35, 415), (65, 110), (95, 70)]),
+        ("old_cpu_test", "CPU_Watts", "CPU_Heat_Source", "cpu_test", "Old_CPU", [(10, 121), (35, 50)]),
+        ("new_cpu_test", "CPU_Watts", "CPU_Heat_Source", "cpu_test", "New_CPU", [(65, 81), (95, 45)]),
+    ]
+    lines = []
+    for sensor, alias, component_name, component, device, observations in power_history:
+        for offset, watts in observations:
+            ms = (history_start + offset) * 1000
+            lines.extend((
+                f"sensordash_reading,host=CI-PEAK,sensor={sensor},kind=Power value={watts} {ms}",
+                f"sensordash_sensor_info,host=CI-PEAK,sensor={sensor},kind=Power,name=Package,alias={alias},device={device} value=1 {ms}",
+                f"sensordash_cooling_binding,host=CI-PEAK,sensor={sensor},system=loop,system_name=Lab,component={component},component_name={component_name},role=heat-source,kind=Power value=1 {ms}",
+            ))
+    with urllib.request.urlopen(urllib.request.Request(
+        BASE + "/api/v2/write?precision=ms", data=("\n".join(lines) + "\n").encode("ascii"),
+        headers={"Content-Type": "text/plain"}, method="POST"), timeout=10) as response:
+        assert 200 <= response.status < 300
+    cooling = json.loads((root / "grafana/dashboards/cooling-systems.json").read_text())["panels"]
+    peak_query = next(p for p in cooling if p["id"] == 3)["targets"][0]["expr"]
+    peak_query = peak_query.replace('host=~"$host"', 'host="CI-PEAK"').replace('system=~"$system"', 'system="loop"')
+    def coarse(step):
+        url = BASE + "/api/v1/query_range?" + urllib.parse.urlencode({
+            "query": peak_query, "start": history_start, "end": history_end,
+            "step": step, "nocache": "1"})
+        with urllib.request.urlopen(url, timeout=10) as response:
+            return json.load(response)["data"]["result"]
+    for _ in range(30):
+        if len(query('max_over_time(sensordash_reading_value{host="CI-PEAK"}[10m])')) == 3:
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError("Power history fixture failed to ingest")
+    for step in (10, 60):
+        result = coarse(step)
+        peaks = {item["metric"]["component"]: max(float(v) for _, v in item["values"]) for item in result}
+        assert len(result) == 2, (step, result)
+        assert peaks == {"gpu_test": 415.0, "cpu_test": 121.0}, (step, peaks)
+    exact_query = next(p for p in cooling if p["id"] == 123)["targets"][0]["expr"]
+    exact_query = exact_query.replace('host=~"$host"', 'host="CI-PEAK"').replace('system=~"$system"', 'system="loop"').replace("$__range", "10m")
+    exact = {item["metric"]["component"]: float(item["value"][1]) for item in query(exact_query)}
+    assert exact == {"gpu_test": 415.0, "cpu_test": 121.0}, exact
+
+    # Validate the new dashboard against the same actual stored power history.
+    dynamics = json.loads((root / "grafana/dashboards/cooling-dynamics.json").read_text())["panels"]
+    dynamic_power = next(p for p in dynamics if p["id"] == 10)["targets"][0]["expr"]
+    assert dynamic_power == next(p for p in cooling if p["id"] == 3)["targets"][0]["expr"]
+    # No NEXT probe exists for the power-only fixture. The intake and delta
+    # snapshot must be absent, including when another system is selected.
+    for pid in (1, 2, 3, 4):
+        expr = next(p for p in dynamics if p["id"] == pid)["targets"][0]["expr"]
+        expr = expr.replace('host=~"$host"', 'host="CI-PEAK"').replace('system=~"$system"', 'system="loop"')
+        assert query(expr) == [], (pid, expr)
+
     # NVMe "Warning Temperature" and "Critical Temperature" are fixed
     # drive limits, not live physical observations. Keep the raw series for
     # sensor reference, but ensure every selected *operational* chart drops

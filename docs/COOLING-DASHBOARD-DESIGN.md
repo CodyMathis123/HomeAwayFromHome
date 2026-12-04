@@ -34,12 +34,12 @@ optional intake air, coolant-to-air ΔT, measured flow, fan duty and fan RPM.
 They display **values only** instead of repeating the computer name under
 every number; units and 'now' meaning are in the tile titles.
 **Current** cards are instant queries for actual samples observed within
-**two minutes**, not selected-period averages or peaks.
+**two minutes** relative to the selected range end, not selected-period averages or peaks. Use a range ending now for live values.
 
 Three concise graph rows: CPU/GPU heat-source watts versus coolant/intake
 temperature, physical component temperatures versus CPU/GPU utilization,
 then measured flow versus fan duty and fan tachometer. All histories use
-the selected time range and preserve missing/sleep samples. The **Explore**
+the selected time range and preserve missing/sleep samples. Power and component temperatures use per-step maxima; coolant, intake, flow, utilization, fan and pump trends use per-step averages. NEXT alarm buckets indicate any observed alarm, not precise transition times. The **Explore**
 row is collapsed and contains optional coolant-to-intake ΔT history and
 histogram, actual NEXT flow-alarm timeline and fixed-speed DDC tach.
 

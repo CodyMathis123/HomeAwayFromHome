@@ -16,6 +16,23 @@ def all_dash_panels(dashboard):
 
 
 class DashboardContracts(unittest.TestCase):
+    def test_heat_source_power_preserves_peaks_and_component_identity(self):
+        d = json.loads((PANELS / "cooling-systems.json").read_text())
+        panels = {p["id"]: p for p in all_dash_panels(d)}
+        power = panels[3]["targets"][0]["expr"]
+        self.assertTrue(power.startswith("max by(host,system,component,component_name,name)"))
+        self.assertIn("max_over_time(sensordash_reading_value", power)
+        self.assertIn("[1i]", power)
+        self.assertIn("max", panels[3]["options"]["legend"]["calcs"])
+        target = panels[123]["targets"][0]
+        self.assertTrue(target["instant"])
+        self.assertFalse(target["range"])
+        self.assertIn("max_over_time(sensordash_reading_value", target["expr"])
+        self.assertEqual(target["expr"].count("[$__range]"), 2)
+        self.assertNotIn("sum(", target["expr"])
+        self.assertIn("avg_over_time(", panels[8]["targets"][0]["expr"])
+        self.assertNotIn("max", panels[8]["options"]["legend"]["calcs"])
+
     def test_both_dashboards_are_provisioned(self):
         dashboards = {
             name: json.loads((PANELS / name).read_text(encoding="utf-8"))
@@ -160,6 +177,20 @@ class DashboardContracts(unittest.TestCase):
                          "\n".join(t["expr"] for p in all_dash_panels(d)
                                    for t in p.get("targets", [])))
 
+    def test_cooling_dynamics_rollups_match_history_policy(self):
+        d = json.loads((PANELS / "cooling-dynamics.json").read_text())
+        panels = {p["id"]: p for p in all_dash_panels(d)}
+        self.assertTrue(panels[10]["targets"][0]["expr"].startswith(
+            "max by(host,system,component,component_name,name)"))
+        for pid in (10, 17, 21):
+            self.assertIn("max_over_time(", panels[pid]["targets"][0]["expr"])
+            self.assertIn("[1i]", panels[pid]["targets"][0]["expr"])
+        for pid in (11, 12, 13, 14, 15, 16, 20, 22):
+            for target in panels[pid]["targets"]:
+                self.assertIn("avg_over_time(", target["expr"])
+                self.assertIn("[1i]", target["expr"])
+            self.assertNotIn("max", panels[pid].get("options", {}).get("legend", {}).get("calcs", []))
+
     def test_stat_tooltips_use_readable_series_names_not_promql(self):
         # Grafana's Stat hover uses the Prometheus legend as the field name.
         # Without legendFormat, it displays the entire raw PromQL expression.
@@ -225,7 +256,7 @@ class DashboardContracts(unittest.TestCase):
         self.assertNotIn(116, cp)
         self.assertNotIn(119, cp)
         self.assertFalse(cp[104]["collapsed"])
-        self.assertEqual((cp[7]["gridPos"]["y"], cp[8]["gridPos"]["y"]),(20,20))
+        self.assertEqual((cp[7]["gridPos"]["y"], cp[8]["gridPos"]["y"]),(24,24))
         self.assertTrue(cp[105]["collapsed"])
         self.assertEqual([p["id"] for p in cp[105]["panels"]],[9])
         self.assertTrue(cp[114]["collapsed"])
@@ -960,8 +991,8 @@ class DashboardContracts(unittest.TestCase):
         self.assertEqual(row["panels"], [])
         self.assertIn("COOLANT CIRCULATION", row["title"])
         self.assertEqual({p["id"] for p in cooling["panels"] if p["id"] in (7, 8, 9)}, {7, 8})
-        self.assertEqual(cp[7]["gridPos"]["y"], 20)
-        self.assertEqual(cp[8]["gridPos"]["y"], 20)
+        self.assertEqual(cp[7]["gridPos"]["y"], 24)
+        self.assertEqual(cp[8]["gridPos"]["y"], 24)
         air = cp[105]
         self.assertTrue(air["collapsed"])
         self.assertEqual({p["id"] for p in air["panels"]}, {9})
