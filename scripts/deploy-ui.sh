@@ -5,12 +5,12 @@ set -euo pipefail
 
 usage() {
   cat >&2 <<'EOF'
-Usage: bash scripts/deploy-ui.sh --plan|--apply [--services both|portal|pc-control]
+Usage: bash scripts/deploy-ui.sh --plan|--apply [--services both|portal|pc-control|grafana]
 
   --plan         Read-only preflight. Shows last-fetched Production versions.
   --apply        Fetch and fast-forward Production, then build/reconcile only
-                 the selected already-running UI containers.
-  --services     Default both (portal and pc-control); one service is allowed.
+                 the selected already-running UI containers; grafana refreshes files only.
+  --services     Default both (portal and pc-control); grafana only updates mounted dashboards.
 
 Run as your normal Pi login, not with sudo. Docker is called with sudo.
 This is NOT a DNS/VPN updater, backup tool or a Phase 2 host installer.
@@ -36,7 +36,7 @@ done
 [[ -n "$mode" ]] || { usage; exit 2; }
 case "$selection" in
   both) services=(portal pc-control) ;;
-  portal|pc-control) services=("$selection") ;;
+  portal|pc-control|grafana) services=("$selection") ;;
   *) usage; exit 2 ;;
 esac
 
@@ -54,6 +54,34 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
   fail "Working tree is not clean. Inspect git status; do not discard local files automatically."
 git rev-parse --verify refs/remotes/origin/Production >/dev/null 2>&1 ||
   fail "Missing origin/Production tracking ref. Review your Git remote before deploying."
+
+# Dashboard-only updates need neither a gateway nor a Compose recreate.
+if [[ "$selection" == grafana ]]; then
+  check_dashboard_mount() {
+    local cid mount expected
+    cid="$(sudo docker ps -q --filter label=com.docker.compose.project=homeawayfromhome --filter label=com.docker.compose.service=grafana --filter status=running)" ||
+      fail "Cannot inspect Grafana."
+    [[ -n "$cid" && "$cid" =~ ^[[:alnum:]-]+$ ]] || fail "Expected exactly one running HomeAway Grafana container."
+    expected="$(realpath grafana/dashboards)" || fail "Dashboard directory is missing."
+    [[ -d "$expected" ]] || fail "Dashboard directory is missing."
+    mount="$(sudo docker inspect --format '{{range .Mounts}}{{if eq .Destination "/etc/grafana/dashboards"}}{{.Type}}|{{.Source}}|{{.RW}}{{end}}{{end}}' "$cid")" ||
+      fail "Cannot inspect Grafana dashboard mount."
+    [[ "$mount" == "bind|$expected|false" ]] || fail "Unexpected Grafana dashboard mount; no update applied."
+  }
+  check_dashboard_mount
+  printf 'Services: grafana (dashboard files only)\nCheckout: %s\nLast fetched Production: %s\n' "$(git rev-parse --short HEAD)" "$(git rev-parse --short origin/Production)"
+  if [[ "$mode" == "--plan" ]]; then
+    printf 'PLAN ONLY: no fetch, merge or container changes.\n'
+    exit 0
+  fi
+  git fetch origin || fail "Git fetch failed."
+  git merge-base --is-ancestor HEAD origin/Production || fail "Local Production cannot fast-forward."
+  git diff --stat HEAD..origin/Production
+  git merge --ff-only origin/Production || fail "Fast-forward failed."
+  check_dashboard_mount
+  printf 'Updated Production %s; Grafana should reload provisioned dashboards within 30 seconds. No containers restarted.\n' "$(git rev-parse --short HEAD)"
+  exit 0
+fi
 
 compose=(sudo docker compose
   -f compose.yaml

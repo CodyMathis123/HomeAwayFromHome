@@ -26,7 +26,9 @@ SUDO_STUB = r"""#!/usr/bin/env bash
 set -euo pipefail
 printf 'sudo %s\n' "$*" >> "$DEPLOY_TEST_LOG"
 if [[ "${1:-}" == docker && "${2:-}" == ps ]]; then
-  if [[ "$*" == *"name=^/homeawayfromhome-authelia-1$"* ]]; then
+  if [[ "$*" == *"label=com.docker.compose.service=grafana"* ]]; then
+    [[ "${FAKE_STOP_GRAFANA:-0}" == 1 ]] || echo grafana-test-cid
+  elif [[ "$*" == *"name=^/homeawayfromhome-authelia-1$"* ]]; then
     echo authelia-test-cid
   else
     echo gateway-test-cid
@@ -34,7 +36,9 @@ if [[ "${1:-}" == docker && "${2:-}" == ps ]]; then
   exit 0
 fi
 if [[ "${1:-}" == docker && "${2:-}" == inspect ]]; then
-  if [[ "$*" == *"authelia-test-cid"* ]]; then
+  if [[ "$*" == *"grafana-test-cid"* ]]; then
+    if [[ "${FAKE_BAD_GRAFANA_MOUNT:-0}" == 1 ]]; then echo "volume|wrong|true"; else echo "bind|$PWD/grafana/dashboards|false"; fi
+  elif [[ "$*" == *"authelia-test-cid"* ]]; then
     if [[ "$FAKE_SMTP" == 1 ]]; then
       echo "AUTHELIA_NOTIFIER_SMTP_ADDRESS=submissions://smtp.resend.com:465"
     fi
@@ -73,6 +77,7 @@ class TargetedUiDeployTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         root = Path(self.directory.name)
         (root / "scripts").mkdir()
+        (root / "grafana/dashboards").mkdir(parents=True)
         (root / "scripts/deploy-ui.sh").write_text(
             (ROOT / "scripts/deploy-ui.sh").read_text(), encoding="utf-8")
         (root / ".env").write_text("# synthetic\n", encoding="utf-8")
@@ -133,6 +138,27 @@ class TargetedUiDeployTests(unittest.TestCase):
         self.assertNotIn("up -d --no-deps --build portal pc-control", calls)
         self.assertNotIn("ps --status running --quiet pc-control", calls)
         self.assertNotIn("pihole wg-easy", calls)
+
+    def test_dashboard_update_uses_mounted_files_without_container_changes(self):
+        for mode in ("--plan", "--apply"):
+            self.log.unlink(missing_ok=True)
+            result, calls = self.run_script(mode, "--services", "grafana")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("label=com.docker.compose.service=grafana", calls)
+            self.assertNotIn("docker compose", calls)
+            self.assertNotIn("gateway", calls)
+            if mode == "--apply":
+                self.assertIn("git merge --ff-only origin/Production", calls)
+            else:
+                self.assertNotIn("git fetch", calls)
+
+    def test_dashboard_update_refuses_wrong_mount_or_stopped_container(self):
+        for settings in ({"FAKE_BAD_GRAFANA_MOUNT": "1"}, {"FAKE_STOP_GRAFANA": "1"}):
+            self.log.unlink(missing_ok=True)
+            result, calls = self.run_script("--apply", "--services", "grafana", **settings)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("git fetch", calls)
+            self.assertNotIn("docker compose", calls)
 
     def test_recovery_gateway_uses_matching_compose_overlay(self):
         result, calls = self.run_script("--apply", "--services", "portal",
