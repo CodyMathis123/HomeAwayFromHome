@@ -339,6 +339,63 @@ def main() -> None:
         expr = expr.replace('host=~"$host"', 'host="CI-PEAK"').replace('system=~"$system"', 'system="loop"')
         assert query(expr) == [], (pid, expr)
 
+    # Reproduce the live regression: 10s query step, 10.292s nominal
+    # archival cadence, sparse metadata and a genuine outage.
+    drift_start = int(time.time()) - 1900
+    drift_end = drift_start + 1800
+    drift_lines = []
+    for i in range(175):
+        offset_ms = i * 10292 + (i % 7) * 37
+        if 800000 <= offset_ms < 1100000:
+            continue
+        ms = drift_start * 1000 + offset_ms
+        for sensor, kind, val, alias, role in (
+            ("drift_power", "Power", 415 if i == 40 else 80, "GPU_Watts", "heat-source"),
+            ("drift_flow", "Flow", 220, "Flow", "flow-meter"),
+        ):
+            drift_lines.append(f"sensordash_reading,host=CI-DRIFT,sensor={sensor},kind={kind} value={val} {ms}")
+            if i % 11 == 0 or i == 107:
+                drift_lines.extend((
+                    f"sensordash_sensor_info,host=CI-DRIFT,sensor={sensor},kind={kind},name={alias},alias={alias},device=Test value=1 {ms}",
+                    f"sensordash_cooling_binding,host=CI-DRIFT,sensor={sensor},kind={kind},system=loop,component={sensor},component_name={alias},role={role} value=1 {ms}",
+                ))
+    with urllib.request.urlopen(urllib.request.Request(
+        BASE + "/api/v2/write?precision=ms", data=("\n".join(drift_lines) + "\n").encode("ascii"),
+        headers={"Content-Type": "text/plain"}, method="POST"), timeout=10) as response:
+        assert 200 <= response.status < 300
+
+    def drift_query(expr, step):
+        expr = expr.replace('host=~"$host"', 'host="CI-DRIFT"').replace('system=~"$system"', 'system="loop"')
+        url = BASE + "/api/v1/query_range?" + urllib.parse.urlencode({
+            "query": expr, "start": drift_start, "end": drift_end,
+            "step": step, "nocache": "1"})
+        with urllib.request.urlopen(url, timeout=10) as response:
+            return json.load(response)["data"]["result"]
+
+    for _ in range(30):
+        if len(query('max_over_time(sensordash_reading_value{host="CI-DRIFT"}[1h])')) == 2:
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError("Drift fixture failed to ingest")
+    unguarded = drift_query('avg_over_time(sensordash_reading_value{host="CI-DRIFT",kind="Flow"}[1i])', 10)
+    raw_points = {int(t) for t, v in unguarded[0]["values"]}
+    assert any(drift_start + s not in raw_points for s in range(130, 700, 10)), "Fixture did not reproduce false gaps"
+    for pid in (3, 8):
+        expr = next(p for p in cooling if p["id"] == pid)["targets"][0]["expr"]
+        for step in (10, 15, 30, 60):
+            rows = drift_query(expr, step)
+            assert len(rows) == 1, (pid, step, rows)
+            vals = {int(t): float(v) for t, v in rows[0]["values"]}
+            for offset in range(0, 1801, step):
+                if 240 <= offset <= 700 or 1320 <= offset <= 1680:
+                    assert drift_start + offset in vals, ("false gap", pid, step, offset)
+                if 900 <= offset <= 1020:
+                    assert drift_start + offset not in vals, ("bridged outage", pid, step, offset)
+            if pid == 3:
+                assert max(vals.values()) == 415, (step, vals)
+    print("PASS: jittered history, periodic metadata, true offline gap and peak preservation")
+
     # NVMe "Warning Temperature" and "Critical Temperature" are fixed
     # drive limits, not live physical observations. Keep the raw series for
     # sensor reference, but ensure every selected *operational* chart drops

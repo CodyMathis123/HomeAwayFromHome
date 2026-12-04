@@ -10,7 +10,7 @@
   ],
   "description": "Compact shared dashboard for LAN/VPN HomeAway iframe. No template variables or control APIs. All Windows hosts are included (max values on summary tiles). Compact read-only metrics for the Portal's Grafana embed; intentionally repeats small summaries but is not intended to be the primary diagnostic dashboard. Includes live high flow NEXT coolant temperature (°C) and circulation (L/h) panels, matched by device/name/type catalog metadata rather than USB sensor paths.",
   "schemaVersion": 40,
-  "version": 3,
+  "version": 4,
   "editable": false,
   "timezone": "browser",
   "graphTooltip": 0,
@@ -645,7 +645,7 @@
         "type": "prometheus",
         "uid": "homeaway-vm"
       },
-      "description": "Real temperature readings only. Sleep/resume gaps remain gaps; no hidden interpolation. Also includes high flow NEXT coolant temperature and optional external thermistor, discovered by physical sensor metadata; absent probe values yield no series. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic.",
+      "description": "Real temperature readings only. Sleep/resume gaps remain gaps; no hidden interpolation. Also includes high flow NEXT coolant temperature and optional external thermistor, discovered by physical sensor metadata; absent probe values yield no series. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "gridPos": {
         "x": 0,
         "y": 15,
@@ -659,7 +659,7 @@
             "type": "prometheus",
             "uid": "homeaway-vm"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max_over_time(sensordash_reading_value{host=~\".+\",kind=\"Temperature\",sensor=~\".*(cpu|gpu|nvme|storage|hdd|ssd).*/temperature/.*\"}[1i]) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\".+\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\".+\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"device\", \"$1 $2\", \"device\", \"^(.*)_(.*)$\"), \"device\", \"$1 $2\", \"device\", \"^(.*)_(.*)$\"), \"device\", \"$1 $2\", \"device\", \"^(.*)_(.*)$\")",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace((max_over_time(sensordash_reading_value{host=~\".+\",kind=\"Temperature\",sensor=~\".*(cpu|gpu|nvme|storage|hdd|ssd).*/temperature/.*\"}[1i]) default last_over_time(sensordash_reading_value{host=~\".+\",kind=\"Temperature\",sensor=~\".*(cpu|gpu|nvme|storage|hdd|ssd).*/temperature/.*\"}[15s]) default (last_over_time(sensordash_reading_value{host=~\".+\",kind=\"Temperature\",sensor=~\".*(cpu|gpu|nvme|storage|hdd|ssd).*/temperature/.*\"}[90s]) and on(host,sensor) (sensordash_sensor_info_value{device_type=\"Storage\"} == 1))) * on(host,sensor) group_left(name,alias,device) (label_replace(sensordash_sensor_info_value{host=~\".+\",name!~\"(?i).*(warning|critical).*\",alias!=\"unassigned\"} == 1, \"name\", \"$1\", \"alias\", \"(.+)\") or (sensordash_sensor_info_value{host=~\".+\",name!~\"(?i).*(warning|critical).*\",alias=\"unassigned\"} == 1)), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"name\", \"$1 $2\", \"name\", \"^(.*)_(.*)$\"), \"device\", \"$1 $2\", \"device\", \"^(.*)_(.*)$\"), \"device\", \"$1 $2\", \"device\", \"^(.*)_(.*)$\"), \"device\", \"$1 $2\", \"device\", \"^(.*)_(.*)$\")",
           "range": true,
           "legendFormat": "{{device}} · {{name}}"
         },
@@ -671,7 +671,7 @@
           },
           "range": true,
           "legendFormat": "{{device}} · {{name}}",
-          "expr": "max_over_time(sensordash_reading_value{host=~\".+\",kind=\"Temperature\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\".+\",device=\"high_flow_NEXT\",kind=\"Temperature\",name=\"Water_Temperature\"} == 1)"
+          "expr": "(max_over_time(sensordash_reading_value{host=~\".+\",kind=\"Temperature\"}[1i]) default last_over_time(sensordash_reading_value{host=~\".+\",kind=\"Temperature\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\".+\",device=\"high_flow_NEXT\",kind=\"Temperature\",name=\"Water_Temperature\"} == 1)"
         },
         {
           "refId": "C",
@@ -681,7 +681,7 @@
           },
           "range": true,
           "legendFormat": "{{device}} · {{name}}",
-          "expr": "max_over_time(sensordash_reading_value{host=~\".+\",kind=\"Temperature\"}[1i]) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\".+\",device=\"high_flow_NEXT\",kind=\"Temperature\",name=\"External_Temperature\"} == 1)"
+          "expr": "(max_over_time(sensordash_reading_value{host=~\".+\",kind=\"Temperature\"}[1i]) default last_over_time(sensordash_reading_value{host=~\".+\",kind=\"Temperature\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\".+\",device=\"high_flow_NEXT\",kind=\"Temperature\",name=\"External_Temperature\"} == 1)"
         }
       ],
       "fieldConfig": {
