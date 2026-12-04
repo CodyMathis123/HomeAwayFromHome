@@ -175,11 +175,81 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
+def completion_candidates(words: list[str]) -> list[str]:
+    """Complete only parser metadata; never invoke an operator command.
+
+    The final word is the cursor prefix (empty for a new word). Bash may
+    split --option=value at "="; accept both representations.
+    """
+    root = parser()
+    current = words[-1] if words else ""
+    prior = list(words[:-1])
+    # Reassemble the words Bash splits on '=' without evaluating their text.
+    normalized: list[str] = []
+    for word in prior:
+        if word == "=" and normalized and normalized[-1].startswith("--"):
+            normalized[-1] += "="
+        elif normalized and normalized[-1].startswith("--") and normalized[-1].endswith("="):
+            normalized[-1] += word
+        else:
+            normalized.append(word)
+    prior = normalized
+    sub = next(a for a in root._actions if isinstance(a, argparse._SubParsersAction))
+    if not prior:
+        return [s for s in (*sub.choices, "-h", "--help") if s.startswith(current)]
+    if prior[0] not in sub.choices:
+        return []
+    command = prior.pop(0)
+    cmd = sub.choices[command]
+    options = {flag: action for action in cmd._actions for flag in action.option_strings}
+    used: set[str] = set()
+    pending = None
+    for word in prior:
+        if pending is not None:
+            # A value is a single word; this path cannot execute it.
+            pending = None
+            continue
+        if word == "--":
+            return []
+        flag, sep, value = word.partition("=")
+        action = options.get(flag)
+        if action is None:
+            return []
+        used.update(action.option_strings)
+        if action.nargs != 0 and not sep:
+            pending = action
+        elif sep and not value and word == flag + "=" and action.nargs != 0:
+            pending = action
+    if pending is not None:
+        prefix = current
+        if current == "=":
+            prefix = ""
+        return [str(c) for c in (pending.choices or ()) if str(c).startswith(prefix)]
+    flag, sep, prefix = current.partition("=")
+    if sep:
+        action = options.get(flag)
+        if action is None or flag in used:
+            return []
+        return [flag + "=" + str(c) for c in (action.choices or ()) if str(c).startswith(prefix)]
+    if "-h" in used or "--help" in used:
+        return []
+    for group in cmd._mutually_exclusive_groups:
+        if any(flag in used for a in group._group_actions for flag in a.option_strings):
+            used.update(flag for a in group._group_actions for flag in a.option_strings)
+    return [flag for flag in options if flag not in used and flag.startswith(current)]
+
+
 def main(argv: list[str] | None = None) -> int:
     try:
         require_login_user()
         verify_checkout()
-        args = parser().parse_args(argv)
+        actual = list(sys.argv[1:] if argv is None else argv)
+        # Internal, read-only shell protocol: no subprocesses, config or secrets.
+        if actual[:1] == ["--_complete"]:
+            for candidate in completion_candidates(actual[1:]):
+                print(candidate)
+            return 0
+        args = parser().parse_args(actual)
         return {
             "install": install,
             "status": status,

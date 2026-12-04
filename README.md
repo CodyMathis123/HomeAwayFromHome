@@ -136,7 +136,8 @@ homeaway status
 homeaway update --target dashboards --plan
 ```
 
-No containers, secrets, host units or network settings change when the
+The installer also installs per-user Bash tab completion; see the guide
+for activation. No containers, secrets, host units or network settings change when the
 command is installed. Apply actions require explicit confirmation.
 **Core DNS/VPN updates are intentionally not automated by this interface.**
 See [the management guide](docs/HOMEAWAY-MANAGER.md) for safety boundaries,

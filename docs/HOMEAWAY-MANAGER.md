@@ -17,8 +17,8 @@ bash scripts/install-homeaway-command.sh --apply
 homeaway status
 ```
 
-The installer creates or updates **only** `~/.local/bin/homeaway`. It is a
-small per-user launcher pointing to the checked-out
+The installer creates or updates the per-user launcher `~/.local/bin/homeaway`
+and its Bash completion file. The launcher points to the checked-out
 `scripts/homeaway.py`. It does **not** change Docker containers, secrets,
 systemd services, DNS, WireGuard, Caddy, or the router.
 
@@ -31,6 +31,26 @@ to keep synchronized. If the directory is not already on PATH, run
 This is an installable command and deployment facade, **not yet a .deb
 package**. That can be added later if there is demand for machine-wide
 installations independent of a Git checkout.
+
+## Bash tab completion
+
+The installer registers a per-user Bash completion file under
+`${BASH_COMPLETION_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion}/completions/homeaway`.
+With the standard bash-completion loader enabled, new interactive Bash
+sessions discover it automatically. To activate it immediately, or on
+a minimal Bash installation without that loader:
+
+```bash
+source "${BASH_COMPLETION_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion}/completions/homeaway"
+```
+
+Without the loader, add that source command to your own Bash startup
+file for persistent completion. The installer never edits shell startup
+files. Press Tab twice after `homeaway `, `homeaway update `, or
+`homeaway update --target ` to discover commands, flags and values.
+Completion derives its choices from argparse, excludes used options and
+mutually exclusive modes, and never executes a management action or
+reads backup recipients or secrets. No additional Python packages are needed.
 
 ## Command reference
 
@@ -127,6 +147,7 @@ backup generation, and restoration strategy.
 
 After verifying that `~/.local/bin/homeaway` contains the
 `# homeaway-managed-command` marker, remove that launcher as your login user.
+You can also remove the managed Bash completion file from the path above.
 This does not remove containers, accounts, volumes, host systemd services,
 secrets or telemetry history. There is deliberately no destructive
 `homeaway uninstall` command.
