@@ -1,0 +1,22 @@
+[Unit]
+Description=Check HomeAway Production networking and recover missing DNS/gateway infra endpoints
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/run/docker.sock
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecCondition=/usr/bin/systemctl is-active --quiet docker.service
+ExecStart=/usr/bin/python3 -B /usr/local/libexec/homeaway-network-recovery/network_recovery.py --repair
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectControlGroups=true
+RuntimeDirectory=homeaway-network-recovery
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+TimeoutStartSec=120

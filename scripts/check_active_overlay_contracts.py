@@ -8,10 +8,21 @@ Synthetic secrets only in CI. No key values are printed.
 from __future__ import annotations
 import json
 import sys
+from network_recovery import EXPECTED, REPAIR_PRIORITY
 
 def check(obj: dict) -> None:
     services=obj["services"]
     networks=obj["networks"]
+    # Recovery's fixed permission inventory must match the resolved full stack.
+    assert set(services) == set(EXPECTED), "Recovery service inventory drift"
+    for service, expected in EXPECTED.items():
+        assert set(services[service]["networks"]) == expected, f"Recovery network drift: {service}"
+    for service, priority in REPAIR_PRIORITY.items():
+        assert services[service]["networks"]["infra"].get("gw_priority", 0) == priority, f"Recovery gateway priority drift: {service}"
+    assert networks["infra"].get("driver") == "bridge"
+    assert not networks["infra"].get("internal", False)
+    assert networks["infra"].get("enable_ipv6") is True
+    assert {item["subnet"] for item in networks["infra"]["ipam"]["config"]} == {"10.42.42.0/24", "fdcc:ad94:bacf:61a3::/64"}
     for name in ("gateway","lldap","authelia","account-broker","pc-control"):
         assert name in services, f"Missing service: {name}"
 
@@ -71,3 +82,4 @@ def main() -> int:
 
 if __name__=="__main__":
     raise SystemExit(main())
+
