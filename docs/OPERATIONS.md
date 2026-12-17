@@ -12,6 +12,10 @@ bash scripts/doctor.sh
 
 Portal: `http://PI_LAN_IP:8088`. Pi-hole: `http://PI_LAN_IP:8080/admin/`. WireGuard UI through SSH: `ssh -L 51821:127.0.0.1:51821 user@PI_LAN_IP`, then open `http://127.0.0.1:51821`.
 
+## Automatic recovery of missing Docker network attachments
+
+See [Production network recovery](NETWORK-RECOVERY.md) for the optional host-side timer that audits canonical Production network membership and reattaches only a completely missing Pi-hole/Caddy infra endpoint. Install explicitly after a successful read-only preflight; do not enable it during intentional network migrations.
+
 ## Optional Grafana and VictoriaMetrics
 
 See [telemetry guide](TELEMETRY.md). Provisioning config and dashboards are version controlled. TLS certificates and tokens are generated locally and are not stored in Git. The metrics profile is opt-in:
@@ -274,3 +278,4 @@ reading reached VictoriaMetrics, **not** that Windows crashed. Sleep, power off,
 LAN outage, exporter authentication and collector failure require separate checks.
 
 No remote alerting/notification policy is configured by this addition.
+

@@ -1,0 +1,11 @@
+[Unit]
+Description=Check HomeAway networking after boot and every two minutes
+
+[Timer]
+OnBootSec=45s
+OnCalendar=*-*-* *:0/2:00
+AccuracySec=10s
+Unit=homeaway-network-recovery.service
+
+[Install]
+WantedBy=timers.target
