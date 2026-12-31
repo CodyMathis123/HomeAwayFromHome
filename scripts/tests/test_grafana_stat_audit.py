@@ -30,7 +30,7 @@ class GrafanaStatAuditTests(unittest.TestCase):
         for panel_id in (110, 111, 112):
             self.assertEqual(rows[("cooling-systems.json", panel_id)],
                              "attributed / standardized", panel_id)
-        for panel_id in (11, 12):
+        for panel_id in (11, 12, 13):
             self.assertEqual(rows[("portal-metrics.json", panel_id)],
                              "fixed NEXT sensor / host summary")
         for filename, panel_id in audit.AGGREGATE_SPARKLINES:

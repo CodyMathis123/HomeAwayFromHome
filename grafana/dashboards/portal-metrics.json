@@ -8,9 +8,9 @@
     "read-only",
     "embedded"
   ],
-  "description": "Compact shared dashboard for LAN/VPN HomeAway iframe. No template variables or control APIs. All Windows hosts are included (max values on summary tiles). Compact read-only metrics for the Portal's Grafana embed; intentionally repeats small summaries but is not intended to be the primary diagnostic dashboard. Includes live high flow NEXT coolant temperature (°C) and circulation (L/h) panels, matched by device/name/type catalog metadata rather than USB sensor paths.",
+  "description": "Compact shared dashboard for LAN/VPN HomeAway iframe. No template variables or control APIs. All Windows hosts are included (max values on summary tiles). Compact read-only metrics for the Portal's Grafana embed; intentionally repeats small summaries but is not intended to be the primary diagnostic dashboard. Includes live high flow NEXT coolant temperature (°C), ambient air temperature (°C) and circulation (L/h) panels, matched by device/name/type catalog metadata rather than USB sensor paths.",
   "schemaVersion": 40,
-  "version": 4,
+  "version": 5,
   "editable": false,
   "timezone": "browser",
   "graphTooltip": 0,
@@ -283,7 +283,7 @@
       "gridPos": {
         "x": 0,
         "y": 5,
-        "w": 12,
+        "w": 8,
         "h": 5
       },
       "targets": [
@@ -334,6 +334,68 @@
       }
     },
     {
+      "id": 13,
+      "title": "Ambient air temperature",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "homeaway-vm"
+      },
+      "description": "Actual ambient air temperature from the high flow NEXT external probe. Latest reported value across Windows hosts; missing/stale readings show no data, never zero. The small shaded trace is the observed history over the dashboard period.",
+      "gridPos": {
+        "x": 8,
+        "y": 5,
+        "w": 8,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "homeaway-vm"
+          },
+          "expr": "max(sensordash_reading_value{host=~\".+\",kind=\"Temperature\"} * on(host,sensor) group_left() (sensordash_sensor_info_value{host=~\".+\",device=\"high_flow_NEXT\",kind=\"Temperature\",name=\"External_Temperature\"} == 1))",
+          "range": true,
+          "legendFormat": "Ambient air temperature",
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#72BBE8"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area"
+      }
+    },
+    {
       "id": 12,
       "title": "Coolant flow",
       "type": "stat",
@@ -343,9 +405,9 @@
       },
       "description": "Actual high flow NEXT flow rate in liters per hour, read by SensorDash over USB. No inferred flow or zero-filling during missing observations. The small shaded trace is the observed history over the dashboard period, not a synthetic curve.",
       "gridPos": {
-        "x": 12,
+        "x": 16,
         "y": 5,
-        "w": 12,
+        "w": 8,
         "h": 5
       },
       "targets": [
@@ -639,13 +701,13 @@
     },
     {
       "id": 9,
-      "title": "Temperature history · PC and coolant",
+      "title": "Temperature history · PC, coolant & ambient",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "homeaway-vm"
       },
-      "description": "Real temperature readings only. Sleep/resume gaps remain gaps; no hidden interpolation. Also includes high flow NEXT coolant temperature and optional external thermistor, discovered by physical sensor metadata; absent probe values yield no series. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
+      "description": "Real temperature readings only. Sleep/resume gaps remain gaps; no hidden interpolation. Also includes high flow NEXT coolant temperature and its external ambient air probe, discovered by physical sensor metadata; absent probe values yield no series. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "gridPos": {
         "x": 0,
         "y": 15,
@@ -680,7 +742,7 @@
             "uid": "homeaway-vm"
           },
           "range": true,
-          "legendFormat": "{{device}} · {{name}}",
+          "legendFormat": "{{device}} · Ambient air",
           "expr": "(max_over_time(sensordash_reading_value{host=~\".+\",kind=\"Temperature\"}[1i]) default last_over_time(sensordash_reading_value{host=~\".+\",kind=\"Temperature\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\".+\",device=\"high_flow_NEXT\",kind=\"Temperature\",name=\"External_Temperature\"} == 1)"
         }
       ],
@@ -700,7 +762,23 @@
           },
           "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/Ambient air/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#72BBE8"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {

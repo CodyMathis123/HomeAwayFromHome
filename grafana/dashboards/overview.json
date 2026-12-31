@@ -11,7 +11,7 @@
   ],
   "description": "SensorDash read-only overview: distinct latest hottest CPU/GPU readings with aggregate history, plus peak values with an individually selected winning physical sensor, alias-first labels, and sparkline; cooling/energy/sensor inventory. CPU total/max-core and GPU core/memory activity trends now align with temperatures and power for workload context; only physical, exported Load sensors are used.",
   "schemaVersion": 40,
-  "version": 15,
+  "version": 16,
   "editable": false,
   "timezone": "browser",
   "graphTooltip": 1,
@@ -619,13 +619,13 @@
     },
     {
       "id": 200,
-      "title": "Temperature history · components and coolant",
+      "title": "Temperature history · components, coolant & ambient",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "homeaway-vm"
       },
-      "description": "Real temperature readings only. Sleep/resume gaps remain gaps; no hidden interpolation. Also includes high flow NEXT coolant temperature and optional external thermistor, discovered by physical sensor metadata; absent probe values yield no series. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
+      "description": "Real temperature readings only. Sleep/resume gaps remain gaps; no hidden interpolation. Also includes high flow NEXT coolant temperature and its external ambient air probe, discovered by physical sensor metadata; absent probe values yield no series. Each graph point is the highest stored observation in the actual query step; legend Max is the maximum of displayed buckets, not a separate exact selected-range statistic. Empty query buckets may use only the last actual observation within the bounded cadence allowance (15s for normal sensors, 45s for VRAM, 90s for Storage); older missing observations stay blank. The selected-range peak statistic is unaffected.",
       "gridPos": {
         "x": 0,
         "y": 16,
@@ -660,7 +660,7 @@
             "uid": "homeaway-vm"
           },
           "range": true,
-          "legendFormat": "{{device}} · {{name}}",
+          "legendFormat": "{{device}} · Ambient air",
           "expr": "(max_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[1i]) default last_over_time(sensordash_reading_value{host=~\"$host\",kind=\"Temperature\"}[15s])) * on(host,sensor) group_left(name,device) (sensordash_sensor_info_value{host=~\"$host\",device=\"high_flow_NEXT\",kind=\"Temperature\",name=\"External_Temperature\"} == 1)"
         }
       ],
@@ -680,7 +680,23 @@
           },
           "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/Ambient air/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#72BBE8"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {

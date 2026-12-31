@@ -67,10 +67,11 @@ class WorkloadReportingTests(unittest.TestCase):
         row = rows[0]
         self.assertEqual(row["type"], "row")
         self.assertTrue(row["collapsed"], "Expensive 30-day rollups should be opt-in")
-        self.assertEqual({p["id"] for p in row["panels"]}, set(range(221, 230)))
+        self.assertEqual({p["id"] for p in row["panels"]}, set(range(221, 231)))
         stats = {p["id"]: p for p in row["panels"]}
         for id, unit in ((221, "m"), (222, "celsius"), (223, "celsius"),
-                         (224, "watt"), (225, "watt"), (226, "celsius")):
+                         (224, "watt"), (225, "watt"), (226, "celsius"),
+                         (230, "celsius")):
             p = stats[id]
             self.assertEqual(p["type"], "stat")
             self.assertEqual(p["fieldConfig"]["defaults"]["unit"], unit)
@@ -98,7 +99,7 @@ class WorkloadReportingTests(unittest.TestCase):
             self.assertIn("[$__range:5m]", expr)
             self.assertNotIn("vector(0)", expr)
             self.assertNotIn('sensor=~"/', expr)
-        for id in (222, 223, 224, 225, 226):
+        for id in (222, 223, 224, 225, 226, 230):
             expr = stats[id]["targets"][0]["expr"]
             self.assertIn("quantile_over_time(0.5", expr)
             self.assertNotIn("sum(", expr,
@@ -107,7 +108,8 @@ class WorkloadReportingTests(unittest.TestCase):
                           (223, 'name="GPU_Core"'),
                           (224, 'name="Package"'),
                           (225, 'name="GPU_Package"'),
-                          (226, 'name="Water_Temperature"')):
+                          (226, 'name="Water_Temperature"'),
+                          (230, 'name="External_Temperature"')):
             self.assertIn(ident, stats[id]["targets"][0]["expr"])
         self.assertIn("sum_over_time(", stats[221]["targets"][0]["expr"])
         self.assertIn("* 5", stats[221]["targets"][0]["expr"])

@@ -1,6 +1,6 @@
 # Cooling sensor information architecture
 
-Last reviewed: 2026-11-08. Intended for the SensorDash + HomeAway lab; not an
+Last reviewed: 2026-12-31. Intended for the SensorDash + HomeAway lab; not an
 independent fan-control implementation.
 
 ## Where a reading belongs
@@ -8,11 +8,11 @@ independent fan-control implementation.
 | View | Decision supported | Contents | Avoid |
 | --- | --- | --- | --- |
 | SensorDash > Cooling | Map sensors, watch physical hardware live and configure controllers | Coolant, flow, fan/pump RPM, heat-source temperatures, optional conductivity/air | Historical dashboards or repeated per-device summaries |
-| HomeAway Portal Metrics | 30-second glance: is anything wrong? | CPU/GPU temperatures, radiator/pump tach, coolant temperature, flow, Pi/DNS/VPN status; selected temperature comparison | Full catalog, chemistry, electrical model or every storage probe |
-| Grafana Overview | Explain PC thermal state under workload | CPU/GPU/storage temperatures, coolant in the thermal history, reported power and telemetry freshness | Detailed chemistry, hardware settings or multiple copies of cooling charts |
-| Grafana Cooling Systems | Explain liquid-loop performance and flow restrictions | Heat-source temperatures/power, primary coolant and flow charts, radiator/pump/duty feedback, assignment reference; advanced chemistry/alarm details collapsed | Duplicating main coolant and flow charts in an additional NEXT row |
-| Grafana Cooling Dynamics (experimental) | Understand *why* water temperatures rose, how the loop reacted, and whether a cooling problem is ambient- or load-driven | Fresh 2-minute snapshot; synchronized CPU/GPU watts, coolant and optional intake-air trends, derived coolant-to-air ΔT, flow and fan effort; collapsed ΔT histogram, NEXT flow-alarm timeline, DDC pump tach | Mixing current, peak, selected-period mean, or rolling 24h maxima; secondary alerts or fan commands |
-| Grafana Reporting Summary | Compare selected 24h / 7d / 30d periods | CPU/GPU temperature and power peaks/averages, coolant and flow averages with sparklines, coverage statistics, collapsed long-range NEXT chemistry trends | Live detailed sensor catalog or duplicate spool/observation headline cards |
+| HomeAway Portal Metrics | 30-second glance: is anything wrong? | CPU/GPU temperatures, radiator/pump tach, coolant and ambient air temperature, flow, Pi/DNS/VPN status; selected temperature comparison | Full catalog, chemistry, electrical model or every storage probe |
+| Grafana Overview | Explain PC thermal state under workload | CPU/GPU/storage temperatures, coolant and ambient air in the thermal history, reported power and telemetry freshness | Detailed chemistry, hardware settings or multiple copies of cooling charts |
+| Grafana Cooling Systems | Explain liquid-loop performance and flow restrictions | Heat-source temperatures/power, primary coolant, flow and ambient air charts, radiator/pump/duty feedback, assignment reference; advanced chemistry/alarm details collapsed | Duplicating main coolant and flow charts in an additional NEXT row |
+| Grafana Cooling Dynamics (experimental) | Understand *why* water temperatures rose, how the loop reacted, and whether a cooling problem is ambient- or load-driven | Fresh 2-minute snapshot; synchronized CPU/GPU watts, coolant and ambient-air trends, derived coolant-to-ambient ΔT, flow and fan effort; collapsed ΔT histogram, NEXT flow-alarm timeline, DDC pump tach | Mixing current, peak, selected-period mean, or rolling 24h maxima; secondary alerts or fan commands |
+| Grafana Reporting Summary | Compare selected 24h / 7d / 30d periods | CPU/GPU temperature and power peaks/averages, coolant, ambient air, coolant − ambient and flow averages, coverage statistics, collapsed long-range NEXT chemistry trends | Live detailed sensor catalog or duplicate spool/observation headline cards |
 | Hardware Telemetry | Investigate raw physical samples | Exact sensor values and aliases, device identities | Simulated or aggregate cooling indicators |
 | Storage / Electricity / Events / System Health / DNS & VPN | Investigate their individual specialties | NVMe and SSD telemetry; **modeled** fan and pump electrical power; warning/recovery series; Pi infrastructure | General cooling overview duplicates |
 
@@ -30,18 +30,17 @@ provisioned from grafana/dashboards/cooling-dynamics.json.
 ### Compact desktop layout
 
 No explanatory heading panels. The top six current stat cards show coolant,
-optional intake air, coolant-to-air ΔT, measured flow, fan duty and fan RPM.
+ambient air, coolant-to-ambient ΔT, measured flow, fan duty and fan RPM.
 They display **values only** instead of repeating the computer name under
 every number; units and 'now' meaning are in the tile titles.
 **Current** cards are instant queries for actual samples observed within
 **two minutes** relative to the selected range end, not selected-period averages or peaks. Use a range ending now for live values.
 
-Three concise graph rows: CPU/GPU heat-source watts versus coolant/intake
-temperature, physical component temperatures versus CPU/GPU utilization,
+Three concise graph rows: CPU/GPU heat-source watts, coolant/ambient temperature
+and coolant-to-ambient ΔT, physical component temperatures versus CPU/GPU utilization,
 then measured flow versus fan duty and fan tachometer. All histories use
-the selected time range and preserve missing/sleep samples. Power and component temperatures use per-step maxima; coolant, intake, flow, utilization, fan and pump trends use per-step averages. NEXT alarm buckets indicate any observed alarm, not precise transition times. The **Explore**
-row is collapsed and contains optional coolant-to-intake ΔT history and
-histogram, actual NEXT flow-alarm timeline and fixed-speed DDC tach.
+the selected time range and preserve missing/sleep samples. Power and component temperatures use per-step maxima; coolant, ambient, flow, utilization, fan and pump trends use per-step averages. NEXT alarm buckets indicate any observed alarm, not precise transition times. The **Explore**
+row is collapsed and contains the coolant-to-ambient ΔT histogram, actual NEXT flow-alarm timeline and fixed-speed DDC tach.
 
 ### Cooling-system selection and physical identity
 
@@ -53,7 +52,7 @@ are restricted to bindings matching the selected cooling system.
 
 The physical NEXT water and flow samples are intersected with the
 selected system's coolant-probe and flow-meter sensor bindings,
-respectively. Optional NEXT external-air and device flow-alarm
+respectively. NEXT external-air and device flow-alarm
 diagnostics belong to the chosen system only if that same NEXT water
 probe is assigned to it. An unrelated system must not inherit water
 from a different one. An unbound probe should show no data, never a
@@ -62,10 +61,10 @@ cards can show several unlabeled values; select one PC for the most
 compact unambiguous view.
 
 NEXT External Temperature represents **radiator intake air** only if
-physically placed at the air intake. A room or case probe requires
-relabeling. Coolant-air ΔT is Water Temperature minus External Temperature
+physically placed at the air intake. The panels therefore say
+**Ambient air**, not intake air. Coolant-air ΔT is Water Temperature minus External Temperature
 for the same host; it is NOT the water-side radiator delta and cannot
-determine radiator heat output. Until the probe exists, the air and
+determine radiator heat output. If the probe is unplugged, the air and
 derived delta charts/cards show no data, not zero.
 
 The ΔT histogram represents queried samples, not an exact time-weighted
@@ -78,11 +77,11 @@ fan commands. No additional collector, container or networking exposure.
 
 Select one PC and the system containing NEXT, fan hub, pump, CPU and GPU
 assignments. Without the air probe, coolant/flow, power, component
-temperatures, utilization and radiator feedback populate; intake-air
+temperatures, utilization and radiator feedback populate; ambient-air
 and derived ΔT do not. Switch the selected cooling system to verify
 bound data changes or disappears rather than silently showing another
-system. After plugging in the intake probe, verify its actual reading
-in SensorDash before expecting derived charts to populate.
+system. Verify the air probe's actual reading in SensorDash before expecting
+derived charts to populate.
 
 ## Current physical NEXT sensor inventory
 
@@ -95,9 +94,9 @@ Actual LibreHardwareMonitor entries observed in SensorDash on 2026-11-08:
 | Conductivity / Conductivity | Electrical conductivity in µS/cm, observed about 19–20 | Advanced chemistry trending; absolute water-quality judgment is coolant-specific |
 | Water Quality / Level | NEXT estimate derived from conductivity | Advanced only; **not** a second independent chemistry measurement |
 | Flow Alarm / Factor | NEXT's device alarm state (0 = inactive) | Advanced status / event routing; not a second flow meter |
-| External Temperature / Temperature | Optional external probe; presently unavailable | Only display when physically reporting and classified as case/room air |
+| External Temperature / Temperature | Ambient air probe, installed 2026-12 | Shown with coolant on all cooling views. Assign it to a **Room ambient probe** component in SensorDash for the Cooling Systems chart |
 | VCC / Voltage, VCC USB / Voltage | Internal/USB supply diagnostics | Advanced diagnostics; not evidence of cooling efficiency |
-| Dissipated Power / Power | NEXT estimate requiring a second **coolant** sensor | Advanced only; unavailable with unconnected external probe or ambient-air probe |
+| Dissipated Power / Power | NEXT estimate requiring a second **coolant** sensor | Advanced only; not valid with the ambient-air probe, although the device may still report a number |
 
 Also relevant: CPU package/Tdie; GPU core, hotspot and VRAM temperatures; CPU/GPU
 power readings; radiator hub tach and PWM; fixed-speed DDC tach; NVMe/storage
@@ -159,9 +158,9 @@ step is 5 minutes, not a synthetic per-second metric. Real-world sensor
 names, source availability and VM query performance need validation on the
 Windows/Pi deployment before treating the baselines as production benchmarks.
 
-## Derived measurements worth adding later
+## Derived measurements
 
-1. **Coolant-to-air delta-T** = coolant temperature minus separately measured
+1. **Coolant-to-air delta-T** (implemented) = coolant temperature minus separately measured
    intake/ambient temperature. The air probe must be correctly classified
    as case intake vs room; never silently assume that an absent external
    probe is 0 C. This diagnoses radiator effectiveness across changing
@@ -203,8 +202,7 @@ Windows/Pi deployment before treating the baselines as production benchmarks.
 - **Freshness**: latest non-null reading may still be stale while the PC sleeps;
   no "live/healthy" claim without sample-age checks. Add explicit freshness
   presentation in a future pass if the current tiles are misinterpreted.
-- **Visibility**: an optional air probe should not occupy the normal layout
-  until it reports; advanced sensor diagnostics remain accessible collapsed.
+- **Visibility**: the installed air probe is part of the normal layout; advanced sensor diagnostics remain accessible collapsed.
 
 ## Validation
 

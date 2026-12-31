@@ -339,6 +339,69 @@ def main() -> None:
         expr = expr.replace('host=~"$host"', 'host="CI-PEAK"').replace('system=~"$system"', 'system="loop"')
         assert query(expr) == [], (pid, expr)
 
+    # A NEXT with its external air probe: water 32 C, air 22 C. The probe
+    # drops out for the last 5 minutes of CI-NOPROBE, which must read as
+    # missing rather than zero.
+    next_end = int(time.time()) - 5
+    next_lines = []
+    for host in ("CI-NEXT", "CI-NOPROBE"):
+        for offset in range(0, 1501, 10):
+            ms = (next_end - 1500 + offset) * 1000
+            sensors = [
+                ("water", "Temperature", "Water_Temperature", "high_flow_NEXT", "Cooler", 32),
+                ("cpu_load", "Load", "CPU_Total", "CPU", "Cpu", 2),
+                ("gpu_load", "Load", "GPU_Core", "GPU", "GpuAmd", 1),
+            ]
+            if host == "CI-NEXT" or offset < 1200:
+                sensors.append(("air", "Temperature", "External_Temperature", "high_flow_NEXT", "Cooler", 22))
+            for sensor, kind, _, _, _, value in sensors:
+                next_lines.append(f"sensordash_reading,host={host},sensor={sensor},kind={kind} value={value} {ms}")
+            if offset % 60 == 0:
+                for sensor, kind, name, device, family, _ in sensors:
+                    next_lines.append(f"sensordash_sensor_info,host={host},sensor={sensor},kind={kind},name={name},alias=unassigned,device={device},device_type={family} value=1 {ms}")
+                for sensor, role in (("water", "coolant-probe"), ("air", "room-ambient")):
+                    next_lines.append(f"sensordash_cooling_binding,host={host},sensor={sensor},system=loop,system_name=Lab,component={role},component_name={role},role={role},kind=Temperature value=1 {ms}")
+    with urllib.request.urlopen(urllib.request.Request(
+        BASE + "/api/v2/write?precision=ms", data=("\n".join(next_lines) + "\n").encode("ascii"),
+        headers={"Content-Type": "text/plain"}, method="POST"), timeout=10) as response:
+        assert 200 <= response.status < 300
+
+    def next_query(dashboard, pid, host, ref="A"):
+        document = json.loads((root / f"grafana/dashboards/{dashboard}.json").read_text())
+        panels = (p for q in document["panels"] for p in (q, *q.get("panels", [])))
+        targets = next(p for p in panels if p["id"] == pid)["targets"]
+        expr = next(t for t in targets if t["refId"] == ref)["expr"]
+        expr = (expr.replace('host=~"$host"', f'host="{host}"')
+                .replace('host=~".+"', f'host="{host}"')
+                .replace('system=~"$system"', 'system="loop"')
+                .replace("$__range", "20m").replace("[1i]", "[30s]"))
+        return [float(row["value"][1]) for row in query(expr)]
+
+    for _ in range(30):
+        if len(query('count_over_time(sensordash_reading_value{host=~"CI-NEXT|CI-NOPROBE"}[30m])')) == 8:
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError("NEXT air probe fixture failed to ingest")
+    for dashboard, pid, ref, expected in (
+        ("portal-metrics", 13, "A", 22), ("portal-metrics", 9, "C", 22),
+        ("overview", 200, "C", 22), ("cooling-systems", 9, "A", 22),
+        ("cooling-dynamics", 2, "A", 22), ("cooling-dynamics", 3, "A", 10),
+        ("cooling-dynamics", 11, "B", 22), ("cooling-dynamics", 12, "A", 10),
+        ("cooling-dynamics", 20, "A", 10), ("reporting-summary", 207, "A", 22),
+        ("reporting-summary", 208, "A", 10), ("reporting-summary", 201, "B", 22),
+        ("reporting-summary", 226, "A", 32), ("reporting-summary", 230, "A", 10),
+    ):
+        found = next_query(dashboard, pid, "CI-NEXT", ref)
+        assert found == [expected], (dashboard, pid, ref, found)
+    for dashboard, pid in (("cooling-systems", 9), ("cooling-dynamics", 2),
+                           ("cooling-dynamics", 3), ("cooling-dynamics", 12)):
+        assert next_query(dashboard, pid, "CI-NOPROBE") == [], (dashboard, pid)
+    assert next_query("cooling-dynamics", 1, "CI-NOPROBE") == [32]
+    # Period averages use only instants where both probes reported.
+    assert next_query("reporting-summary", 208, "CI-NOPROBE") == [10]
+    print("PASS: NEXT ambient air, coolant delta, idle baseline and missing-probe behavior")
+
     # Reproduce the live regression: 10s query step, 10.292s nominal
     # archival cadence, sparse metadata and a genuine outage.
     drift_start = int(time.time()) - 1900

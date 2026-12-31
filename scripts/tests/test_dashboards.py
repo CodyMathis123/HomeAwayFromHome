@@ -137,12 +137,12 @@ class DashboardContracts(unittest.TestCase):
 
         # No instructional/subheading text; three compact history rows.
         self.assertFalse(any(p["type"] == "text" for p in d["panels"]))
-        self.assertEqual(len(d["panels"]), 14)
+        self.assertEqual(len(d["panels"]), 15)
         top_level = d["panels"]
         self.assertEqual(max(p["gridPos"]["y"] + p["gridPos"]["h"]
                              for p in top_level), 26)
         expected = {
-            10: (0, 4, 12, 7), 11: (12, 4, 12, 7),
+            10: (0, 4, 8, 7), 11: (8, 4, 8, 7), 12: (16, 4, 8, 7),
             17: (0, 11, 12, 7), 16: (12, 11, 12, 7),
             13: (0, 18, 8, 7), 14: (8, 18, 8, 7),
             15: (16, 18, 8, 7), 200: (0, 25, 24, 1),
@@ -162,11 +162,11 @@ class DashboardContracts(unittest.TestCase):
                     and a["y"] < b["y"]+b["h"] and a["y"]+a["h"] > b["y"],
                     (left["id"], right["id"]))
 
-        # Optional ΔT history stays collapsed until its probe arrives.
+        # The air probe is installed: ΔT history is always visible.
         self.assertTrue(panels[200]["collapsed"])
         self.assertEqual([p["id"] for p in panels[200]["panels"]],
-                         [12, 20, 21, 22])
-        self.assertNotIn(12, {p["id"] for p in top_level})
+                         [20, 21, 22])
+        self.assertIn(12, {p["id"] for p in top_level})
         for panel in all_dash_panels(d):
             self.assertEqual(panel["datasource"]["uid"], "homeaway-vm")
             for target in panel.get("targets", []):
@@ -257,13 +257,14 @@ class DashboardContracts(unittest.TestCase):
         self.assertNotIn(119, cp)
         self.assertFalse(cp[104]["collapsed"])
         self.assertEqual((cp[7]["gridPos"]["y"], cp[8]["gridPos"]["y"]),(24,24))
-        self.assertTrue(cp[105]["collapsed"])
-        self.assertEqual([p["id"] for p in cp[105]["panels"]],[9])
+        self.assertNotIn(105, cp)
+        self.assertEqual(cp[9]["gridPos"]["y"], 24)
+        self.assertIn("not valid with an air probe", cp[122]["title"])
         self.assertTrue(cp[114]["collapsed"])
         self.assertEqual({p["id"] for p in cp[114]["panels"]},{117,118,120,121,122})
         self.assertIn('role="heat-source"',cp[2]["targets"][0]["expr"])
 
-    def test_portal_metrics_includes_current_next_coolant_and_flow(self):
+    def test_portal_metrics_includes_current_next_coolant_air_and_flow(self):
         portal = json.loads((PANELS / "portal-metrics.json").read_text(encoding="utf-8"))
         panels = {p["id"]: p for p in all_dash_panels(portal)}
         self.assertEqual(portal["refresh"], "30s")
@@ -273,6 +274,7 @@ class DashboardContracts(unittest.TestCase):
         self.assertEqual(panels[11]["fieldConfig"]["defaults"]["unit"], "celsius")
         self.assertEqual(panels[12]["fieldConfig"]["defaults"]["unit"], "litreh")
         expected = ((11, "Temperature", "Water_Temperature"),
+                    (13, "Temperature", "External_Temperature"),
                     (12, "Flow", "Flow"))
         for number, kind, sensor_name in expected:
             p = panels[number]
@@ -291,8 +293,9 @@ class DashboardContracts(unittest.TestCase):
             self.assertNotIn("/usbhid/", expr)
             self.assertEqual(target["legendFormat"], p["title"])
             self.assertEqual(p["fieldConfig"]["defaults"]["noValue"], "—")
-        self.assertEqual((panels[11]["gridPos"]["y"],
-                          panels[12]["gridPos"]["y"]), (5, 5))
+        self.assertEqual([(panels[i]["gridPos"]["x"], panels[i]["gridPos"]["y"],
+                           panels[i]["gridPos"]["w"]) for i in (11, 13, 12)],
+                         [(0, 5, 8), (8, 5, 8), (16, 5, 8)])
         self.assertEqual(panels[9]["gridPos"]["y"], 15)
         for ref,name in (("B","Water_Temperature"),("C","External_Temperature")):
             t=next(v for v in panels[9]["targets"] if v["refId"]==ref)
@@ -303,6 +306,7 @@ class DashboardContracts(unittest.TestCase):
         dashboard = json.loads((PANELS / "reporting-summary.json").read_text(encoding="utf-8"))
         panels = {p["id"]: p for p in all_dash_panels(dashboard)}
         expected = ((205, "Temperature", "Water_Temperature", "celsius"),
+                    (207, "Temperature", "External_Temperature", "celsius"),
                     (206, "Flow", "Flow", "litreh"))
         for number, kind, name, unit in expected:
             panel = panels[number]
@@ -320,6 +324,16 @@ class DashboardContracts(unittest.TestCase):
             self.assertIn('name="'+name+'"', target["expr"])
             self.assertIn("on(host,sensor) group_left()", target["expr"])
             self.assertNotIn("vector(0)", target["expr"])
+        # Average only paired readings: subtracting two separate averages would
+        # compare different periods whenever one probe has less history.
+        delta = panels[208]
+        self.assertEqual(delta["gridPos"]["y"], 16)
+        self.assertTrue(delta["targets"][0]["instant"])
+        self.assertFalse(delta["targets"][0]["range"])
+        self.assertIn(" - on(host) ", delta["targets"][0]["expr"])
+        self.assertIn("[$__range:5m]", delta["targets"][0]["expr"])
+        self.assertEqual(len(panels[201]["targets"]), 2)
+        self.assertIn("External_Temperature", panels[201]["targets"][1]["expr"])
         self.assertTrue(panels[200]["collapsed"])
         self.assertIn(201, panels)
         self.assertIn(202, panels)
@@ -990,13 +1004,11 @@ class DashboardContracts(unittest.TestCase):
         self.assertFalse(row["collapsed"])
         self.assertEqual(row["panels"], [])
         self.assertIn("COOLANT CIRCULATION", row["title"])
-        self.assertEqual({p["id"] for p in cooling["panels"] if p["id"] in (7, 8, 9)}, {7, 8})
+        self.assertEqual({p["id"] for p in cooling["panels"] if p["id"] in (7, 8, 9)}, {7, 8, 9})
         self.assertEqual(cp[7]["gridPos"]["y"], 24)
         self.assertEqual(cp[8]["gridPos"]["y"], 24)
-        air = cp[105]
-        self.assertTrue(air["collapsed"])
-        self.assertEqual({p["id"] for p in air["panels"]}, {9})
-        self.assertIn("Optional ambient", air["title"])
+        self.assertEqual(cp[9]["gridPos"]["y"], 24)
+        self.assertIn('role=~"room-ambient"', cp[9]["targets"][0]["expr"])
         for probe in (cp[7], cp[8], cp[9]):
             self.assertIn("sensordash_reading_value", probe["targets"][0]["expr"])
             self.assertFalse(probe["fieldConfig"]["defaults"]["custom"]["spanNulls"])
