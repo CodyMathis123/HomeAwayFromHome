@@ -52,6 +52,7 @@ def inspect(root: Path = DASHBOARDS):
             elif (file.name == "portal-metrics.json" and
                   'device="high_flow_NEXT"' in expressions and
                   ('name="Water_Temperature"' in expressions or
+                   'name="External_Temperature"' in expressions or
                    'name="Flow"' in expressions) and
                   'sensordash_sensor_info_value' in expressions):
                 # Fixed physical NEXT measurement: only the host aggregation
